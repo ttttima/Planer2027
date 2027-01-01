@@ -73,12 +73,12 @@ internal fun resultsText(day: DayData, score: DayScore, s: Settings, saved: Bool
     )
     // A part with no weight is one the user does not care about.
     fun counts(p: ScorePart) = (s.weights[p] ?: p.defaultWeight) > 0
-    val quests = day.tasks.count { !it.done }
+    val tasks = day.tasks.count { !it.done }
     val habits = day.habits.count { !it.done }
     val missing = listOfNotNull(
         "${litresText(s.goals.waterMl - (day[Metric.WATER_ML] ?: 0))} of water".takeIf { counts(ScorePart.WATER) && waterMissing(day, s) },
         "workout".takeIf { counts(ScorePart.WORKOUT) && workoutMissing(day, s) },
-        "$quests ${if (quests == 1) "quest" else "quests"}".takeIf { counts(ScorePart.TASKS) && quests > 0 },
+        "$tasks ${if (tasks == 1) "task" else "tasks"}".takeIf { counts(ScorePart.TASKS) && tasks > 0 },
         "$habits ${if (habits == 1) "habit" else "habits"}".takeIf { counts(ScorePart.HABITS) && habits > 0 },
     )
     val learned = day.learned.trim()

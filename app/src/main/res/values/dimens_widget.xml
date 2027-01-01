@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Brief.kt has the same numbers. -->
 <resources>
-    <dimen name="widget_pad">8dp</dimen>
+    <!-- Until the first picture is there; then the code sets it to fit the size. -->
+    <dimen name="widget_pad">12dp</dimen>
     <dimen name="widget_button">48dp</dimen>
     <dimen name="widget_side">64dp</dimen>
-    <dimen name="widget_gap">4dp</dimen>
+    <dimen name="widget_gap">8dp</dimen>
+    <dimen name="widget_gap_tight">4dp</dimen>
+    <dimen name="widget_radius">16dp</dimen>
 </resources>
