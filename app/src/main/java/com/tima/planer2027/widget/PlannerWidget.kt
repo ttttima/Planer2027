@@ -11,7 +11,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -136,9 +136,13 @@ class PlannerWidget : AppWidgetProvider() {
         private fun views(context: Context, b: Brief, w: Float, h: Float, scale: Float): RemoteViews {
             val form = formOf(w, h)
             val v = RemoteViews(context.packageName, if (form == Form.SHORT) R.layout.widget_planner_short else R.layout.widget_planner)
-            val (pw, ph) = pictureSize(w, h, b.inYear)
             val art = WidgetArt(context, scale)
-            v.setImageViewBitmap(R.id.widget_picture, art.picture(pw, ph, layoutBrief(b, form, pw, ph, art.fontScale, art::measure)))
+            val a = arrange(b, w, h, art.fontScale, art::measure)
+            val (px, py) = paddingOf(w, h, a.airy)
+            val density = context.resources.displayMetrics.density
+            val side = (px * density).roundToInt(); val top = (py * density).roundToInt()
+            v.setViewPadding(android.R.id.background, side, top, side, top)
+            v.setImageViewBitmap(R.id.widget_picture, art.picture(a.width, a.height, a.ops))
             v.setContentDescription(R.id.widget_picture, b.spoken())
             val today = open(context, Dest.Today, 11)
             val tap = b.askLearned?.let { open(context, Dest.Results(it), 12) } ?: if (b.inYear) today else open(context, Dest.Year, 13)
@@ -146,9 +150,8 @@ class PlannerWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.widget_buttons, if (b.inYear) View.VISIBLE else View.GONE)
             if (!b.inYear) return v
 
-            val inner = w - 2 * PAD
-            val max = (if (form == Form.SHORT) SIDE else (inner - GAP) / 2) - 8
-            val roomy = max >= 84
+            val max = (if (form == Form.SHORT) SIDE else (w - 2 * px - GAP) / 2) - 8
+            val roomy = max >= 78
             v.setImageViewBitmap(R.id.widget_water, art.button(Sprite.POTION, if (roomy) "+${b.cupMl} ml" else "+", max))
             v.setContentDescription(R.id.widget_water, "Add ${b.cupMl} ml of water")
             v.setOnClickPendingIntent(R.id.widget_water, broadcast(context, DayResultsReceiver.WATER, 14))
@@ -170,21 +173,17 @@ private class WidgetArt(context: Context, private val scale: Float) {
     private val config: Configuration = context.resources.configuration
     private val metrics = context.resources.displayMetrics
     val fontScale: Float get() = config.fontScale
-    private val pixel = context.resources.getFont(R.font.inter)
-    private val gothic = context.resources.getFont(R.font.inter)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val inter = context.resources.getFont(R.font.inter)
+    private val shape = Paint(Paint.ANTI_ALIAS_FLAG)
+    // One paint for each weight: a paint keeps its variation only as long as its typeface is not set again.
+    private val letters = HashMap<Int, Paint>()
 
-    private fun font(size: Float, isGothic: Boolean) {
-        paint.typeface = if (isGothic) gothic else pixel
-        // Jersey's letters are small for their size: 1.2 makes them as tall as the layout expects.
-        paint.textSize = if (isGothic) size else size * 1.2f
-    }
+    private fun font(size: Float, weight: Int): Paint = letters.getOrPut(weight) {
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = inter; fontVariationSettings = "'wght' $weight" }
+    }.apply { textSize = size }
 
-    fun measure(s: String, size: Float, weight: Int, isGothic: Boolean): Float {
-        // Measured large: tiny sizes are rounded.
-        font(size * 8, isGothic)
-        return paint.measureText(s) / 8
-    }
+    /** Measured large: tiny sizes are rounded. */
+    fun measure(s: String, size: Float, weight: Int): Float = font(size * 8, weight).measureText(s) / 8
 
     fun picture(w: Float, h: Float, ops: List<Op>, s: Float = metrics.density * scale): Bitmap {
         val bitmap = Bitmap.createBitmap((w * s).roundToInt().coerceAtLeast(1), (h * s).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -193,19 +192,27 @@ private class WidgetArt(context: Context, private val scale: Float) {
         ops.forEach { op ->
             when (op) {
                 is Op.Fill -> {
-                    paint.color = op.color
-                    canvas.drawRect(Rect((op.x * s).roundToInt(), (op.y * s).roundToInt(), ((op.x + op.w) * s).roundToInt(), ((op.y + op.h) * s).roundToInt()), paint)
+                    shape.style = Paint.Style.FILL
+                    shape.color = op.color
+                    canvas.drawRoundRect(op.x * s, op.y * s, (op.x + op.w) * s, (op.y + op.h) * s, op.radius * s, op.radius * s, shape)
                 }
-                is Op.Text -> {
-                    font(op.size * s, op.gothic)
-                    paint.color = op.color
-                    canvas.drawText(op.text, op.x * s, op.baseline * s, paint)
+                is Op.Ring -> {
+                    val half = op.stroke / 2
+                    val box = RectF((op.x + half) * s, (op.y + half) * s, (op.x + op.size - half) * s, (op.y + op.size - half) * s)
+                    shape.style = Paint.Style.STROKE
+                    shape.strokeCap = Paint.Cap.ROUND
+                    shape.strokeWidth = op.stroke * s
+                    shape.color = op.track
+                    canvas.drawOval(box, shape)
+                    shape.color = op.color
+                    if (op.fraction > 0) canvas.drawArc(box, -90f, 360 * op.fraction.coerceAtMost(1f), false, shape)
                 }
+                is Op.Text -> canvas.drawText(op.text, op.x * s, op.baseline * s, font(op.size * s, op.weight).apply { color = op.color })
                 is Op.Icon -> {
                     // Whole pixels only, so every art pixel is the same size.
                     val k = (op.size * s / 16).roundToInt().coerceAtLeast(1)
                     val off = (op.size * s - 16 * k) / 2
-                    canvas.drawBitmap(Sprites.bitmap(op.sprite, k).apply { density = Bitmap.DENSITY_NONE }, (op.x * s + off).roundToInt().toFloat(), (op.y * s + off).roundToInt().toFloat(), null)
+                    canvas.drawBitmap(Sprites.bitmap(op.sprite, k, op.tint).apply { density = Bitmap.DENSITY_NONE }, (op.x * s + off).roundToInt().toFloat(), (op.y * s + off).roundToInt().toFloat(), null)
                 }
             }
         }
@@ -214,9 +221,11 @@ private class WidgetArt(context: Context, private val scale: Float) {
 
     /** Icon and label, as wide as they are; the background is a drawable. */
     fun button(icon: Sprite, label: String, max: Float): Bitmap {
+        val ink = Pixel.Text.toArgb()
+        if (label.isEmpty()) return picture(20f, 24f, listOf(Op.Icon(2f, 4f, icon, 16f, ink)), metrics.density)
         var size = 14f * fontScale.coerceIn(0.85f, 1.3f)
-        while (size > 10 && measure(label, size, 600, false) > max - 22) size -= 0.5f
-        val tw = if (label.isEmpty()) 0f else measure(label, size, 600, false) + 4
-        return picture(20 + tw, 24f, listOf(Op.Icon(2f, 4f, icon, 16f), Op.Text(22f, 12 + size * 0.33f, label, size, 600, Pixel.Text.toArgb(), tw)), metrics.density)
+        while (size > 10 && measure(label, size, 600) > max - 25) size -= 0.5f
+        val tw = measure(label, size, 600)
+        return picture(25 + tw, 24f, listOf(Op.Icon(0f, 4f, icon, 16f, ink), Op.Text(24f, 12 + size * CAP_HALF, label, size, 600, ink, tw)), metrics.density)
     }
 }

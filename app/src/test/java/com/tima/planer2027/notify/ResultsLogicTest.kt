@@ -98,7 +98,7 @@ class ResultsLogicTest {
         val t = resultsText(d, Scoring.score(d, s.goals, s.weights), s)
         assertTrue(t.title, t.title.startsWith("Day 34: "))
         assertTrue(t.full, "Steps --" in t.full && "Screen 1h 35m" in t.full)
-        assertTrue(t.full, "Still missing: 0.5 L of water, workout, 1 quest\nWhat did you learn today?" in t.full)
+        assertTrue(t.full, "Still missing: 0.5 L of water, workout, 1 task\nWhat did you learn today?" in t.full)
         val off = s.copy(weights = s.weights + (ScorePart.WORKOUT to 0))
         val l = resultsText(d.copy(learned = "one\ntwo"), Scoring.score(d, s.goals, s.weights), off, saved = true)
         assertTrue(l.title.startsWith("Saved. "))

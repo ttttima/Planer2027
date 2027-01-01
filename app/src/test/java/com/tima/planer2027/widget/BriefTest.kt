@@ -19,10 +19,10 @@ class BriefTest {
         date,
         mapOf(Metric.WATER_ML to 12750, Metric.SCREEN_MIN to 1355, Metric.OUTDOOR_MIN to 95, Metric.STEPS to 123456, Metric.SLEEP_MIN to 455, Metric.WORKOUT_MIN to 45)
             .mapValues { MetricValue(it.value) },
-        (1L..12).map { Task(it, date, "Write the very long letter to the order of the silver raven $it", false) },
+        (1L..12).map { Task(it, date, "Write the very long letter to the insurance company $it", false) },
         listOf(HabitStatus(Habit(1, "Read", "BOOK"), true), HabitStatus(Habit(2, "Run", "BOOT"), false)),
     )
-    private val measure: Measure = { s, size, _, _ -> s.length * size * 0.55f }
+    private val measure: Measure = { s, size, _ -> s.length * size * 0.55f }
 
     /** Nothing may leave the picture or be written over other text, at any size a launcher can give. */
     @Test fun everythingFitsAtEverySize() {
@@ -30,21 +30,22 @@ class BriefTest {
             listOf(null, date).map { briefOf(d, score, Settings(), false, it) }
         } + briefOf(DayData(LocalDate.of(2028, 1, 1)), null, Settings(), false, null)
         for (b in briefs) for (w in 110..700 step 15) for (h in 110..700 step 15) for (fs in listOf(0.85f, 1f, 1.3f, 2f)) {
-            val (pw, ph) = pictureSize(w.toFloat(), h.toFloat(), b.inYear)
-            val ops = layoutBrief(b, formOf(w.toFloat(), h.toFloat()), pw, ph, fs, measure)
-            val at = "${w}x$h font $fs ask ${b.askLearned != null} score ${b.score}"
+            val a = arrange(b, w.toFloat(), h.toFloat(), fs, measure)
+            val pw = a.width; val ph = a.height; val ops = a.ops
+            val at = "${w}x$h font $fs airy ${a.airy} ask ${b.askLearned != null} score ${b.score}"
             val texts = ops.filterIsInstance<Op.Text>()
             assertTrue(at, texts.isNotEmpty())
             texts.forEach {
-                assertTrue("$at: $it", it.x >= -0.5f && it.x + it.width <= pw + 0.5f && it.baseline - it.size * 0.66f >= -0.5f && it.baseline <= ph + 0.5f)
+                assertTrue("$at: $it", it.x >= -0.5f && it.x + it.width <= pw + 0.5f && it.baseline - it.size * 0.73f >= -0.5f && it.baseline <= ph + 0.5f)
                 assertTrue("$at: $it", it.size >= 8.9f)
             }
             ops.filterIsInstance<Op.Fill>().forEach { assertTrue("$at: $it", it.x >= 0 && it.x + it.w <= pw + 0.5f && it.y >= -0.5f && it.y + it.h <= ph + 0.5f) }
+            ops.filterIsInstance<Op.Ring>().forEach { assertTrue("$at: $it", it.x >= 0 && it.x + it.size <= pw + 0.5f && it.y >= -0.5f && it.y + it.size <= ph + 0.5f) }
             ops.filterIsInstance<Op.Icon>().forEach { assertTrue("$at: $it", it.x + it.size <= pw + 0.5f && it.y >= -2f && it.y + it.size <= ph + 2f) }
             for (i in texts.indices) for (j in 0 until i) {
-                val a = texts[i]; val c = texts[j]
-                val apart = a.x + a.width <= c.x + 0.5f || c.x + c.width <= a.x + 0.5f || a.baseline <= c.baseline - c.size * 0.6f || c.baseline <= a.baseline - a.size * 0.6f
-                assertTrue("$at: $a over $c", apart)
+                val o = texts[i]; val c = texts[j]
+                val apart = o.x + o.width <= c.x + 0.5f || c.x + c.width <= o.x + 0.5f || o.baseline <= c.baseline - c.size * 0.6f || c.baseline <= o.baseline - o.size * 0.6f
+                assertTrue("$at: $o over $c", apart)
             }
         }
     }
@@ -52,10 +53,21 @@ class BriefTest {
     @Test fun unknownIsNotZero() {
         val b = briefOf(DayData(date), null, Settings(), false, null)
         assertTrue(b.stats.all { it.value == "--" && it.fraction == null })
-        assertEquals("No quests today", b.questText)
+        assertEquals("No tasks today", b.questText)
         assertTrue("Water unknown" in b.spoken())
-        val ops = layoutBrief(b, Form.LARGE, 320f, 300f, 1f, measure)
+        val ops = layoutBrief(b, Form.LARGE, 320f, 300f, 1f, true, measure)
         assertFalse(ops.any { it is Op.Text && it.text == "0" })
+    }
+
+    @Test fun spaceNeverCostsContent() {
+        val b = briefOf(full, 78, Settings(), false, date)
+        for (h in 180..500 step 10) {
+            val (pw, ph) = pictureSize(340f, h.toFloat(), true)
+            val tight = layoutBrief(b, formOf(340f, h.toFloat()), pw, ph, 1f, false, measure)
+            assertTrue("$h", arrange(b, 340f, h.toFloat(), 1f, measure).ops.count { it is Op.Text } >= tight.count { it is Op.Text })
+        }
+        assertTrue(arrange(b, 340f, 700f, 1f, measure).airy)
+        assertFalse(arrange(b, 340f, 110f, 1f, measure).airy)
     }
 
     @Test fun ellipsisFits() {

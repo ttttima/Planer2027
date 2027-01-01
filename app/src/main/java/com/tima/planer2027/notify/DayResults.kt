@@ -8,6 +8,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Build
 import android.util.Log
 import androidx.compose.ui.graphics.toArgb
@@ -136,7 +139,7 @@ object DayResults {
         val b = builder(context, date)
             .setContentTitle(text.title).setContentText(text.line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.full))
-            .setLargeIcon(Sprites.bitmap(rankSprite(score.total), 12))
+            .setLargeIcon(picture(rankSprite(score.total)))
             .addAction(replyAction(context, date, if (learned) "Add more" else "What did you learn?"))
         fun wanted(p: ScorePart) = (s.weights[p] ?: p.defaultWeight) > 0
         if (waterMissing(day, s) && wanted(ScorePart.WATER)) {
@@ -183,9 +186,16 @@ object DayResults {
         score == null -> Sprite.HOURGLASS
         score >= 80 -> Sprite.CROWN
         score >= 65 -> Sprite.SHIELD
-        score >= 50 -> Sprite.SWORD
+        score >= 50 -> Sprite.STAR
         score >= 30 -> Sprite.CANDLE
-        else -> Sprite.SKULL
+        else -> Sprite.MOON
+    }
+
+    /** On a dark tile, because the light outlines of the sprites would be lost on a light notification. */
+    private fun picture(sprite: Sprite): Bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).apply {
+        val canvas = Canvas(this)
+        canvas.drawRoundRect(0f, 0f, 192f, 192f, 40f, 40f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Pixel.Card.toArgb() })
+        canvas.drawBitmap(Sprites.bitmap(sprite, 8).apply { density = Bitmap.DENSITY_NONE }, 32f, 32f, null)
     }
 }
 

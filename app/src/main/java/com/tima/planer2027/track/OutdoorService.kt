@@ -23,6 +23,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.ServiceCompat
 import androidx.core.content.edit
 import androidx.core.location.LocationListenerCompat
@@ -33,6 +34,7 @@ import com.tima.planer2027.data.YEAR_START
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.minutesText
+import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.Sprite
 import com.tima.planer2027.ui.pixel.Sprites
 import kotlinx.coroutines.CancellationException
@@ -74,14 +76,14 @@ class OutdoorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!wanted(this)) {
             // Once started as a foreground service it must show up, even only to stop.
-            if (!inForeground && Build.VERSION.SDK_INT < 31) runCatching { startForeground(NOTIFICATION, notification("Watching the sky")) }
+            if (!inForeground && Build.VERSION.SDK_INT < 31) runCatching { startForeground(NOTIFICATION, notification("Starting to measure")) }
             stopSelf()
             return START_NOT_STICKY
         }
         // Again when the app is in front: that renews the right to use location.
         if (!inForeground || Trackers.visible()) {
             try {
-                shownText = shownText.ifEmpty { "Watching the sky" }
+                shownText = shownText.ifEmpty { "Starting to measure" }
                 ServiceCompat.startForeground(this, NOTIFICATION, notification(shownText), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } catch (e: RuntimeException) {
                 // ForegroundServiceStartNotAllowedException or SecurityException: Trackers.start tries again when the app is opened.
@@ -177,7 +179,7 @@ class OutdoorService : Service() {
     private suspend fun show(outdoors: Boolean?, today: LocalDate) {
         val minutes = planer.repo.dayNow(today)[Metric.OUTDOOR_MIN] ?: 0
         val text = when (outdoors) {
-            null -> if (withContext(receiver) { locations.isProviderEnabled(LocationManager.GPS_PROVIDER) }) "Looking for satellites" else "Location is switched off"
+            null -> if (withContext(receiver) { locations.isProviderEnabled(LocationManager.GPS_PROVIDER) }) "Looking for a GPS signal" else "Location is switched off"
             true -> "Outdoors now. Today: ${minutesText(minutes)}"
             false -> "Indoors now. Today: ${minutesText(minutes)}"
         }
@@ -198,7 +200,7 @@ class OutdoorService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(Icon.createWithBitmap(Sprites.bitmap(Sprite.TREE, 4, Color.WHITE)))
             .setContentTitle("Time outdoors").setContentText(text).setContentIntent(open)
-            .setColor(0xFF8B5CF6.toInt()).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+            .setColor(Pixel.Primary.toArgb()).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED) }
             .build()
