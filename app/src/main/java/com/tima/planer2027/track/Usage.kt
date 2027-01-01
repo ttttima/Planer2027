@@ -64,7 +64,7 @@ internal object Usage {
     /** After moving to a new phone its events say nothing about earlier days, which came over with the data. */
     fun startToday(context: Context, zone: ZoneId) = trackPrefs(context).edit { putLong(LAST_DAY, LocalDate.now(zone).toEpochDay()) }
 
-    private fun query(context: Context, from: Long, to: Long): List<RawEvent> {
+    internal fun query(context: Context, from: Long, to: Long): List<RawEvent> {
         val events = context.getSystemService(UsageStatsManager::class.java)?.queryEvents(from, to) ?: return emptyList()
         val e = UsageEvents.Event()
         return buildList { while (events.getNextEvent(e)) add(RawEvent(e.eventType, e.packageName.orEmpty(), e.className.orEmpty(), e.timeStamp)) }
@@ -75,7 +75,7 @@ internal object Usage {
         context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .filter { it.priority >= 0 }.mapTo(HashSet()) { it.activityInfo.packageName }
 
-    private fun label(context: Context, pkg: String): String = try {
+    internal fun label(context: Context, pkg: String): String = try {
         context.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() }
     } catch (_: PackageManager.NameNotFoundException) { pkg }
 }

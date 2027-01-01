@@ -39,6 +39,7 @@ import com.tima.planer2027.notify.DayResults
 import com.tima.planer2027.planer
 import com.tima.planer2027.track.Access
 import com.tima.planer2027.track.Trackers
+import com.tima.planer2027.track.Trail
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Lavender
@@ -53,6 +54,7 @@ import com.tima.planer2027.ui.pixel.ScreenHeader
 import com.tima.planer2027.ui.pixel.Sprite
 import com.tima.planer2027.update.UpdateSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -67,10 +69,12 @@ fun SettingsScreen(nav: Nav) {
         Arrangement.spacedBy(20.dp),
     ) {
         ScreenHeader("Settings", null)
+        LookPanel(settings.look) { look -> app.settings.update { it.copy(look = look) } }
         SettingsGroup("Goals", Sprite.CROWN) { GoalSteppers(settings, app.settings::update) }
         ScorePanel(settings, app.settings::update)
         ResultsPanel(settings, gate)
         TrackersPanel(settings, gate)
+        HomePanel(settings, gate)
         HabitsPanel()
         BackupPanel()
         SettingsGroup("Updates", Sprite.GEM) { UpdateSettings() }
@@ -174,8 +178,22 @@ private fun TrackersPanel(settings: Settings, gate: AccessGate) = SettingsGroup(
                 else -> "On"
             },
             settings.trackOutdoors,
-            { on -> if (on && !gate.has(Access.LOCATION)) gate.request(Access.LOCATION) else change { it.copy(trackOutdoors = on) } },
+            { on ->
+                if (on && !gate.has(Access.LOCATION)) gate.request(Access.LOCATION) else change { it.copy(trackOutdoors = on, trackTrail = on && it.trackTrail) }
+                if (!on) app.scope.launch(Dispatchers.IO) { Trail.erase(app) }
+            },
             enabled = gate.supported(Access.LOCATION) || settings.trackOutdoors,
+        )
+        PixelSwitchRow(
+            "Remember where I was", if (settings.trackTrail) "On. Erased after each day's results" else "For distance, places and time at home. Erased after each day's results",
+            settings.trackTrail,
+            { on ->
+                change { it.copy(trackTrail = on, trackOutdoors = it.trackOutdoors || on && gate.has(Access.LOCATION)) }
+                // Location, once granted, turns the tracker on.
+                if (on && !gate.has(Access.LOCATION)) gate.request(Access.LOCATION)
+                if (!on) app.scope.launch(Dispatchers.IO) { Trail.erase(app) }
+            },
+            enabled = gate.supported(Access.LOCATION) || settings.trackTrail,
         )
         AccessRow(gate, Access.LOCATION)
         if (gate.supported(Access.BACKGROUND_LOCATION)) AccessRow(gate, Access.BACKGROUND_LOCATION)

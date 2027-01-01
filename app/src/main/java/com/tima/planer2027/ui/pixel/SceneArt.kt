@@ -37,24 +37,25 @@ internal object SceneArt {
         return Fit(scale, max((w + scale - 1) / scale, 96), max((h + scale - 1) / scale, MIN_HEIGHT))
     }
 
-    fun render(scene: Scene, w: Int, h: Int): IntArray = Painter(scene, w, h).paint()
+    fun render(scene: Scene, w: Int, h: Int, look: Look = Look.MIDNIGHT): IntArray = Painter(scene, w, h, look).paint()
 
     /** What moves on top of the picture [base]: twinkling stars, drifting snow, petals and fireflies. Frame 0 is the still picture. */
-    class Motion(private val scene: Scene, base: IntArray, private val w: Int, private val h: Int) {
-        private val stars = base.indices.filter { base[it] == STAR }
+    class Motion(private val scene: Scene, base: IntArray, private val w: Int, private val h: Int, private val look: Look = Look.MIDNIGHT) {
+        private val dye = Dye(look)
+        private val stars = base.indices.filter { base[it] == dye.star }
 
         fun frame(frame: Int): List<Spark> {
             val r = Random(scene.ordinal * 31 + 7)
             val out = ArrayList<Spark>()
-            for (i in stars) if ((i * 7 + frame) % 11 == 0) out += Spark(i % w, i / w, STAR_DIM)
+            for (i in stars) if ((i * 7 + frame) % 11 == 0) out += Spark(i % w, i / w, dye.starDim)
             fun fall(near: Int, far: Int, share: Int, dx: Int, sway: Int) = repeat(min(w * h / share, 90)) { k ->
                 val x = r.nextInt(w) + frame * dx + (sin((frame + k * 5) * 0.5) * sway).toInt()
                 out += Spark(x.mod(w), (r.nextInt(h) + frame * (1 + k % 2)).mod(h), if (k % 2 == 1) near else far)
             }
             when (scene) {
-                Scene.JANUARY, Scene.DECEMBER -> fall(SNOW, SNOW_FAR, 300, 0, 2)
-                Scene.MAY -> fall(PETAL, PETAL_FAR, 520, 1, 1)
-                Scene.JUNE -> repeat(18) { k ->
+                Scene.JANUARY, Scene.DECEMBER -> fall(dye.snow, dye.snowFar, 300, 0, 2)
+                Scene.MAY -> fall(dye.petal, dye.petalFar, 520, 1, 1)
+                Scene.JUNE, Scene.MIDNIGHT -> if (scene == Scene.JUNE || look == Look.FOREST) repeat(18) { k ->
                     val x = r.nextInt(w) + (sin(frame * 0.25 + k) * 3).toInt()
                     val y = h - 10 - r.nextInt(30) + (cos(frame * 0.2 + k * 2) * 2).toInt()
                     if ((frame + k * 3) % 9 < 6 && x in 0 until w && y in 0 until h) out += Spark(x, y, FIREFLY)
@@ -65,12 +66,6 @@ internal object SceneArt {
         }
     }
 
-    val STAR = rgb(0xE6D6F5)
-    private val STAR_DIM = rgb(0x6E4C90)
-    private val SNOW = rgb(0xDCCBEE)
-    private val SNOW_FAR = rgb(0x8C6CAE)
-    private val PETAL = rgb(0xE59CC8)
-    private val PETAL_FAR = rgb(0x9A4F92)
     val FIREFLY = rgb(0xFFD08A)
 }
 
@@ -78,12 +73,61 @@ internal fun rgb(c: Int): Int = c or (0xFF shl 24)
 
 private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
-/** Night from near black over purple to the faint magenta of the horizon. Everything but small details is a step of this. */
-private val NIGHT = intArrayOf(0x0E0619, 0x140922, 0x1B0E2E, 0x24133D, 0x2F194E, 0x3C2061, 0x4C2976, 0x5F348A, 0x75419B, 0x8F50A6, 0xAB62AC, 0xC67BB4)
-/** Snow and moonlit mist at night. */
-private val FROST = intArrayOf(0x24163F, 0x32204F, 0x432D66, 0x573D7E, 0x6E5197, 0x8768AE, 0xA284C4, 0xBDA3D8, 0xD6C2E9, 0xEBDFF6)
+private fun ramp(vararg c: Int) = IntArray(c.size) { rgb(c[it]) }
 
-private class Painter(private val scene: Scene, private val w: Int, private val h: Int) {
+/** What one [look] is painted with. */
+private class Dye(look: Look) {
+    private val forest = look == Look.FOREST
+    private fun pick(midnight: IntArray, woods: IntArray) = if (forest) woods else midnight
+    private fun pick(midnight: Int, woods: Int) = rgb(if (forest) woods else midnight)
+
+    /** Night from near black over the main colour to the faint light of the horizon. Everything but small details is a step of this. */
+    val night = pick(
+        ramp(0x0E0619, 0x140922, 0x1B0E2E, 0x24133D, 0x2F194E, 0x3C2061, 0x4C2976, 0x5F348A, 0x75419B, 0x8F50A6, 0xAB62AC, 0xC67BB4),
+        ramp(0x07110B, 0x0A1810, 0x0F2216, 0x142D1D, 0x1B3A25, 0x24492E, 0x2F5B39, 0x3E7047, 0x548655, 0x719C62, 0x95B071, 0xBCC488),
+    )
+    /** Snow and moonlit mist at night. */
+    val frost = pick(
+        ramp(0x24163F, 0x32204F, 0x432D66, 0x573D7E, 0x6E5197, 0x8768AE, 0xA284C4, 0xBDA3D8, 0xD6C2E9, 0xEBDFF6),
+        ramp(0x1A3024, 0x274233, 0x385644, 0x4C6C58, 0x63836E, 0x7D9B86, 0x9AB4A0, 0xB7CCBA, 0xD3E2D2, 0xECF4E8),
+    )
+    val star = pick(0xE6D6F5, 0xEAF2DC)
+    val starDim = pick(0x6E4C90, 0x54795C)
+    val snow = pick(0xDCCBEE, 0xDDEADB)
+    val snowFar = pick(0x8C6CAE, 0x7B9B84)
+    val petal = pick(0xE59CC8, 0xF0CDBB)
+    val petalFar = pick(0x9A4F92, 0x9C7464)
+    val moon = pick(ramp(0x8D64AC, 0xB18FCB, 0xCFB6E2, 0xE6D6F2, 0xF6EEFB), ramp(0x8C9A74, 0xB2BD94, 0xD2D8B4, 0xE9EBD0, 0xF9F9E8))
+    val roseMoon = pick(ramp(0x9A5FA4, 0xC48BC2, 0xDFB2D6, 0xF0D2E6, 0xFBEDF5), moon)
+    val harvest = pick(ramp(0x9C5A80, 0xC57F80, 0xDFA287, 0xF0C39A, 0xFADDB8), ramp(0x9A7844, 0xC49B5C, 0xDFBC7E, 0xF0D69E, 0xFBECC6))
+    val fogMoon = pick(ramp(0x7A5A98, 0x9478AE, 0xAA90C0, 0xBFA8D2, 0xD0BEDF), ramp(0x6A8270, 0x859B88, 0x9EB19F, 0xB5C5B4, 0xCBD7C9))
+    /** From the foot of the curtain to its top. */
+    val aurora = pick(ramp(0xBBA8F4, 0x9C80E6, 0x8C58CE, 0x9844B4, 0x8C3490), ramp(0xB6F7C4, 0x74E39B, 0x45C184, 0x2D9A80, 0x276F72))
+    val trail = pick(ramp(0x3C2061, 0x5F348A, 0x8C5EB0, 0xBC96D6, 0xE6D6F5), ramp(0x24492E, 0x3E7047, 0x6F9A70, 0xAFCBA4, 0xEAF2DC))
+    val blossom = pick(ramp(0x6A2C72, 0x944390, 0xBC62A8, 0xDB8CC2, 0xF2C4E0), ramp(0x6E4A42, 0x9C6E62, 0xC8988A, 0xE6C0B0, 0xF8E4D8))
+    val field = pick(ramp(0x1C0E2E, 0x2B163C, 0x40204C, 0x5C2E58, 0x824A62), ramp(0x1A1C0E, 0x2E2C15, 0x4A411D, 0x6C5C29, 0x937C3C))
+    val leaves = pick(ramp(0x2E1436, 0x4C1F48, 0x722F54, 0x9E4C58, 0xCB7E62), ramp(0x382212, 0x5A3719, 0x845120, 0xB0722C, 0xDB9D48))
+    val plum = pick(ramp(0x2A143A, 0x421E50, 0x602A64, 0x863C74, 0xB05C90), ramp(0x22331A, 0x364B22, 0x52692C, 0x75883A, 0xA2AC55))
+    val leaf = pick(ramp(0xD08058, 0xB05060, 0x7C3858), ramp(0xDB9D48, 0xB0722C, 0x74481F))
+    /** Trunks and branches; null where trees are only silhouettes. */
+    val bark: IntArray? = if (forest) ramp(0x2B1C10, 0x3D2917, 0x523820, 0x6A4A2C, 0x84603B, 0x9E784E) else null
+
+    /** A small detail given in purple, as light in the colours of this look. */
+    fun of(c: Int): Int {
+        if (!forest) return rgb(c)
+        val light = ((c shr 16 and 255) * 30 + (c shr 8 and 255) * 59 + (c and 255) * 11) / 25500f
+        val i = LIGHTS.indexOfLast { it.first <= light }.coerceIn(0, LIGHTS.size - 2)
+        val (a, from) = LIGHTS[i]; val (b, to) = LIGHTS[i + 1]; val t = ((light - a) / (b - a)).coerceIn(0f, 1f)
+        fun f(s: Int) = ((from shr s and 255) * (1 - t) + (to shr s and 255) * t).toInt() shl s
+        return rgb(f(16) or f(8) or f(0))
+    }
+    private companion object {
+        val LIGHTS = listOf(0f to 0x07110B, 0.15f to 0x1B3A25, 0.38f to 0x54795C, 0.6f to 0x93AF96, 0.85f to 0xD6E5D0, 1f to 0xFBFDF6)
+    }
+}
+
+private class Painter(private val scene: Scene, private val w: Int, private val h: Int, private val look: Look) {
+    private val dye = Dye(look)
     private val px = IntArray(w * h)
     private val r = Random(2027 * 100 + scene.ordinal)
     private val cx = w / 2
@@ -93,15 +137,15 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private var lightX = w / 3
     /** Light in the sky, in steps of [night]. */
     private val sky = FloatArray(w * h)
-    /** Winter leans to blue and autumn to red, all within the one purple. */
+    /** Winter leans to blue and autumn to red, all within the one main colour. */
     private val night = when (scene) {
-        Scene.JANUARY, Scene.FEBRUARY, Scene.DECEMBER -> tint(NIGHT, 0.88f, 1.02f, 1.08f)
-        Scene.MARCH, Scene.APRIL, Scene.NOVEMBER -> tint(NIGHT, 0.93f, 1.03f, 1.02f)
-        Scene.SEPTEMBER, Scene.OCTOBER -> tint(NIGHT, 1.1f, 1f, 0.92f)
-        Scene.MAY -> tint(NIGHT, 1.06f, 0.98f, 1f)
-        else -> NIGHT.map { rgb(it) }.toIntArray()
+        Scene.JANUARY, Scene.FEBRUARY, Scene.DECEMBER -> tint(dye.night, 0.88f, 1.02f, 1.08f)
+        Scene.MARCH, Scene.APRIL, Scene.NOVEMBER -> tint(dye.night, 0.93f, 1.03f, 1.02f)
+        Scene.SEPTEMBER, Scene.OCTOBER -> tint(dye.night, 1.1f, 1f, 0.92f)
+        Scene.MAY -> tint(dye.night, 1.06f, 0.98f, 1f)
+        else -> dye.night
     }
-    private val frost = FROST.map { rgb(it) }.toIntArray()
+    private val frost = dye.frost
 
     private fun tint(c: IntArray, kr: Float, kg: Float, kb: Float) = IntArray(c.size) { i ->
         fun f(s: Int, k: Float) = min(255, ((c[i] shr s and 255) * k).toInt()) shl s
@@ -159,13 +203,13 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
             val x = r.nextInt(w); val y = (r.nextFloat().pow(1.3f) * until).toInt()
             if (sky[y.coerceIn(0, h - 1) * w + x] > 6.2f) return@repeat
             val k = r.nextInt(10)
-            set(x, y, if (k < 2) SceneArt.STAR else if (k < 6) rgb(0x9A78BC) else rgb(0x5E4080))
-            if (k == 0 && r.nextInt(3) == 0) for ((a, b) in CROSS) set(x + a, y + b, rgb(0x6E4C90))
+            set(x, y, if (k < 2) dye.star else if (k < 6) dye.of(0x9A78BC) else dye.of(0x5E4080))
+            if (k == 0 && r.nextInt(3) == 0) for ((a, b) in CROSS) set(x + a, y + b, dye.of(0x6E4C90))
         }
     }
 
     /** A large soft moon. [shade] 0 is full; more moves the shadow in from the right. */
-    private fun moon(mx: Int, my: Int, rad: Int, ramp: IntArray = MOON, shade: Float = 0f) {
+    private fun moon(mx: Int, my: Int, rad: Int, ramp: IntArray = dye.moon, shade: Float = 0f) {
         lightX = mx
         for (y in my - rad..my + rad) for (x in mx - rad..mx + rad) {
             val dx = (x - mx).toFloat(); val dy = (y - my).toFloat()
@@ -216,10 +260,10 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private fun darker(c: Int, x: Int, y: Int, steps: Float): Int {
         val i = night.indexOf(c); if (i >= 0) return tone(x, y, night, max(0.6f, i - steps * (0.5f + i / 11f)))
         fun f(s: Int, k: Float) = ((c shr s and 255) * k).toInt() shl s
-        return rgb(f(16, 0.58f) or f(8, 0.46f) or f(0, 0.62f))
+        return if (look == Look.FOREST) rgb(f(16, 0.5f) or f(8, 0.6f) or f(0, 0.52f)) else rgb(f(16, 0.58f) or f(8, 0.46f) or f(0, 0.62f))
     }
     /** The broken path of light below a moon at [mx]. */
-    private fun path(mx: Int, y0: Int, wide: Int, ramp: IntArray = MOON) {
+    private fun path(mx: Int, y0: Int, wide: Int, ramp: IntArray = dye.moon) {
         for (y in y0 + 1 until h) {
             val d = (y - y0).toFloat() / max(8, h - y0)
             val half = wide * (0.55f + 0.5f * d) * (0.45f + 0.55f * hash(y, 3, 5))
@@ -234,9 +278,12 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     private fun pine(x: Int, base: Int, tall: Int, v: Float, snow: Float = -1f) {
         val dark = { X: Int, Y: Int -> tone(X, Y, night, v) }
-        rect(x, base - 1, 1, 3, dark(x, base))
+        // Where bark has a colour the crown sits higher, so that the trunk shows. Far trunks are paler.
+        val bark = dye.bark; val stem = if (bark == null) 0 else max(1, tall / 6)
+        if (bark == null) rect(x, base - 1, 1, 3, dark(x, base))
+        else for (k in 0..stem + 4) for (i in 0..tall / 18) put(x + i, base - stem - 3 + k, bark, 1.3f + v * 0.7f - i * 0.8f)
         for (i in 0 until tall) {
-            val y = base - tall + i; val tier = max(3, (tall + 2) / 5)
+            val y = base - stem - tall + i; val tier = max(3, (tall + 2) / 5)
             val half = i * 0.2f + (i % tier) * (0.8f + tall / 14f) / (tier - 1) - 0.2f
             for (dx in -half.toInt()..half.toInt()) {
                 val lit = snow >= 0 && (i < 2 || tall > 10 && dx <= half * 0.4f && i % tier >= tier - 2 && hash(x + dx, y, 2) < (if (i % tier == tier - 1) 0.8f else 0.35f))
@@ -256,6 +303,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private fun grove(top: IntArray, tall: Int, v: Float, rim: Float = 0.8f) {
         val s = r.nextInt(999)
         land(IntArray(w) { x -> top[x] - ((noise(x / 5f, 0f, s) * 0.6f + noise(x / 17f, 3f, s) * 0.7f + noise(x / 2f, 7f, s) * 0.15f) * tall).toInt() }, v, rim)
+        dye.bark?.let { b -> var x = r.nextInt(5); while (x < w) { for (k in 1..1 + tall / 4) put(x, top[x] - k, b, 1.2f + v * 0.5f); x += 4 + r.nextInt(6) } }
     }
 
     private fun line(x0: Float, y0: Float, x1: Float, y1: Float, c: Int, thick: Int = 1) {
@@ -291,7 +339,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
             Scene.JANUARY -> january(); Scene.FEBRUARY -> february(); Scene.MARCH -> march(); Scene.APRIL -> april()
             Scene.MAY -> may(); Scene.JUNE -> june(); Scene.JULY -> july(); Scene.AUGUST -> august()
             Scene.SEPTEMBER -> september(); Scene.OCTOBER -> october(); Scene.NOVEMBER -> november(); Scene.DECEMBER -> december()
-            Scene.HORIZON -> horizon(); Scene.MIDNIGHT -> midnight()
+            Scene.HORIZON -> horizon(); Scene.MIDNIGHT -> if (look == Look.FOREST) clearing() else midnight()
         }
         return px
     }
@@ -320,7 +368,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
             val power = ((noise(x / 24f, 9f, band + 4) * 1.5f - 0.12f) * (0.72f + 0.45f * noise(x / 1.7f, 2f, band))).coerceIn(0f, 1f) * (1f - band * 0.3f)
             for (i in -2 until len) {
                 val q = i.toFloat() / len; val k = (1 - max(0f, q)).pow(1.3f) * power * if (i < 0) 0.35f else 1f
-                blend(x, foot - i, AURORA[min(4, (q * 5.5f + bayer(x, foot - i) - 0.4f).toInt().coerceAtLeast(0))], k * 0.95f)
+                blend(x, foot - i, dye.aurora[min(4, (q * 5.5f + bayer(x, foot - i) - 0.4f).toInt().coerceAtLeast(0))], k * 0.95f)
             }
         }
         land(hills(23, 15 + lift / 2, 38, 0.35f), 2.6f, 1.2f, 3.4f)
@@ -364,11 +412,11 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         paintSky()
         land(hills(23, 16 + lift / 2, 40), 5.4f, 0.5f, 7f, 10); val near = hills(20, 15 + lift / 4, 34); grove(near, 3, 3f); land(near, 3f, 0.5f, 5f, 12)
         water(shore, 1.4f, 1.1f, 1.4f)
-        repeat(w * h / 80) { val x = r.nextInt(w + 20); val y = r.nextInt(h) - 2; val l = 3 + r.nextInt(4); val far = r.nextInt(3) > 0; for (i in 0 until l) set(x - i / 3, y + i, if (far) night[6] else if (i == l - 1) rgb(0xA284C4) else rgb(0x75549A)) }
+        repeat(w * h / 80) { val x = r.nextInt(w + 20); val y = r.nextInt(h) - 2; val l = 3 + r.nextInt(4); val far = r.nextInt(3) > 0; for (i in 0 until l) set(x - i / 3, y + i, if (far) night[6] else if (i == l - 1) dye.of(0xA284C4) else dye.of(0x75549A)) }
         // Rings where the drops land.
         repeat(w / 18) { k -> val x = (k * 18 + r.nextInt(11)); val y = shore + 4 + r.nextInt(h - shore - 4); val rx = 3 + (y - shore) / 4 + k % 3
-            for (a in 0 until 48) { val t = a * PI / 24; val X = x + (cos(t) * rx).toInt(); val Y = y + (sin(t) * rx * 0.36).toInt(); set(X, Y, if (sin(t) > 0.2) rgb(0x8C6CAE) else night[6]) }
-            set(x, y - 2, rgb(0xCDB6E0)) }
+            for (a in 0 until 48) { val t = a * PI / 24; val X = x + (cos(t) * rx).toInt(); val Y = y + (sin(t) * rx * 0.36).toInt(); set(X, Y, if (sin(t) > 0.2) dye.of(0x8C6CAE) else night[6]) }
+            set(x, y - 2, dye.of(0xCDB6E0)) }
         for (s in 0..10) { // Reeds.
             val x = w / 14 + s * 2 + s % 3; val tall = 7 + (hash(s, 1, 1) * 11).toInt(); val tip = x + (s - 4) * 0.5f
             line(x.toFloat(), h.toFloat(), tip, h - tall.toFloat(), night[0]); if (s % 2 == 0) rect(tip.toInt(), h - tall - 4, 1, 4, night[1])
@@ -379,10 +427,10 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private fun may() {
         val mx = w * 3 / 10; val my = h - 40 - lift / 2
         dusk(h - 20, 1.4f, 8.8f); glow(mx, my, 50, 2.6f); clouds(my + 12, 9, 0.52f, 1f)
-        paintSky(); stars(120, h - 44); moon(mx, my, 11, ROSE_MOON)
+        paintSky(); stars(120, h - 44); moon(mx, my, 11, dye.roseMoon)
         land(hills(17, 14 + lift / 2, 50), 4f, 0.7f, 6f, 12); val mid = hills(12, 9, 46); grove(mid, 4, 2.6f); land(mid, 2.4f, 0.6f, 3.6f); land(hills(4, 8, 60), 1f, 0.8f, 0.3f)
         // The branch comes in from the right and hangs over the valley.
-        val bark = rgb(0x140A20); val tips = ArrayList<Pair<Int, Int>>()
+        val bark = dye.bark?.get(2) ?: rgb(0x140A20); val tips = ArrayList<Pair<Int, Int>>()
         val y0 = h - 50f - lift * 0.45f; var x = w + 2f; var y = y0; var a = PI + 0.12; var t = 4
         for (k in 0..8) {
             val len = w / 17f; val x1 = x + (cos(a) * len).toFloat(); val y1 = y - (sin(a) * len).toFloat()
@@ -390,7 +438,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
             if (k % 3 == 2) t = max(1, t - 1)
             tips.add(x.toInt() to y.toInt()); branch(x, y, a + (if (k % 2 == 0) -0.75 else 0.7), 7f - k * 0.35f, max(1, t - 1), bark, tips)
         }
-        for ((tx, ty) in tips) if (r.nextInt(3) > 0) crown(tx, ty, 2 + r.nextInt(2), BLOSSOM, 1.6f)
+        for ((tx, ty) in tips) if (r.nextInt(3) > 0) crown(tx, ty, 2 + r.nextInt(2), dye.blossom, 1.6f)
         for ((k, p) in tips.withIndex()) if (k % 7 == 0) flower(p.first + r.nextInt(3) - 1, p.second + r.nextInt(3) - 1)
     }
     private fun flower(x: Int, y: Int) { for ((a, b) in CROSS) set(x + a, y + b, rgb(0xF2C4E0)); set(x, y, rgb(0xC23891)) }
@@ -426,7 +474,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         for (y in sea - 5 until sea) for (x in 0 until w) put(x, y, night, 5f + max(0f, 1 - abs(x - bx) / (w * 0.35f)) * 3.2f)
         water(sea, 1.5f, 1.3f, 2f)
         var x = bx.toFloat(); var y = sea - 13f
-        for (k in 0..3) { val nx = x + listOf(-3f, 2f, -2f, 1f)[k]; val ny = y + 3.3f; line(x - 1, y, nx - 1, ny, rgb(0xC67BB4)); line(x + 1, y, nx + 1, ny, rgb(0xC67BB4)); line(x, y, nx, ny, rgb(0xF9EEFF)); if (k == 1) { line(nx, ny, nx + 4, ny + 3, rgb(0xC9A6DC)); line(nx + 4, ny + 3, nx + 5, ny + 6, rgb(0xA26BB4)) }; x = nx; y = ny }
+        for (k in 0..3) { val nx = x + listOf(-3f, 2f, -2f, 1f)[k]; val ny = y + 3.3f; line(x - 1, y, nx - 1, ny, dye.of(0xC67BB4)); line(x + 1, y, nx + 1, ny, dye.of(0xC67BB4)); line(x, y, nx, ny, dye.of(0xF9EEFF)); if (k == 1) { line(nx, ny, nx + 4, ny + 3, dye.of(0xC9A6DC)); line(nx + 4, ny + 3, nx + 5, ny + 6, dye.of(0xA26BB4)) }; x = nx; y = ny }
         path(bx - 2, sea, 7)
         for (row in 0..2) for (i in 0 until w) { val yy = sea + 7 + row * 5 + (sin(i * 0.09 + row * 2.1) * 1.6).toInt(); mix(i, yy, night[5 - row], 0.6f + 0.4f * sin(i * 0.05f + row).toFloat()) }
         // One small sailing boat.
@@ -445,7 +493,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         paintSky(); stars(26, h - 20)
         for ((a, b, l) in listOf(Triple(0.16f, 0.42f, 22), Triple(0.38f, 0.2f, 30), Triple(0.6f, 0.47f, 17), Triple(0.8f, 0.28f, 26), Triple(0.9f, 0.6f, 13), Triple(0.5f, 0.66f, 11))) for (i in 0..l) {
             val x = (a * w).toInt() + i; val y = (b * (h - 22)).toInt() - i / 2; val k = 1 - i.toFloat() / l
-            if (k > 0.9f) { set(x, y, rgb(0xFBF4FF)); set(x, y + 1, rgb(0xC9A6DC)) } else if (k > 0.25f || i % 2 == 0) set(x, y, tone(x, y, TRAIL, k * 4))
+            if (k > 0.9f) { set(x, y, dye.of(0xFBF4FF)); set(x, y + 1, dye.of(0xC9A6DC)) } else if (k > 0.25f || i % 2 == 0) set(x, y, tone(x, y, dye.trail, k * 4))
         }
         land(hills(15, 15 + lift / 2, 44, 0.25f), 3f, 0.9f, 4.6f, 14); val mid = hills(10, 9, 50); forest(mid, 5, 8, 1.4f); land(mid, 1.4f, 0.5f, 2.2f); land(hills(3, 6, 60), 0.5f, 0.7f, 0f)
         // A tent with a light in it.
@@ -456,7 +504,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private fun september() {
         val mx = w * 2 / 5; val my = h - 33 - lift / 3
         dusk(h - 20, 1.2f, 8.4f); glow(mx, my, 60, 2.6f); clouds(my + 9, 6, 0.55f, 1.2f); clouds(my - 14, 8, 0.5f, 0.9f, 34f, 5)
-        paintSky(); stars(130, h - 46); moon(mx, my, 15, HARVEST)
+        paintSky(); stars(130, h - 46); moon(mx, my, 15, dye.harvest)
         for (x in mx - 17..mx + 17) for (y in listOf(my + 5, my + 6, my + 10)) if (fbm(x / 13f, y / 2f, 8) > 0.47f) put(x, y, night, 8.3f)
         land(hills(20, 9 + lift / 3, 46), 4f, 0.7f, 5.4f, 10); val edge = hills(17, 4, 60); grove(edge, 5, 2.2f, 0.5f)
         // Rows of stubble run to one point below the moon.
@@ -464,7 +512,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         for (y in y0 until h) for (x in 0 until w) {
             val d = y - y0 + 3f; val u = (x - mx) / d * 1.1f; val f = u - kotlin.math.floor(u)
             val near = d / 20f
-            put(x, y, FIELD, 1.6f + (if (f < 0.5f) 0.9f else -0.8f) * ((d - 3) / 9f).coerceIn(0f, 1f) + (1 - near) * 0.9f - abs(x - mx) / w.toFloat() * 1.5f + (hash(x, y, 3) - 0.5f) * 0.3f)
+            put(x, y, dye.field, 1.6f + (if (f < 0.5f) 0.9f else -0.8f) * ((d - 3) / 9f).coerceIn(0f, 1f) + (1 - near) * 0.9f - abs(x - mx) / w.toFloat() * 1.5f + (hash(x, y, 3) - 0.5f) * 0.3f)
         }
         for ((a, b, s) in listOf(Triple(w * 7 / 10, 9, 5), Triple(w * 5 / 6, 13, 3), Triple(w / 7, 11, 4), Triple(w * 11 / 20, 14, 2))) bale(a, h - b, s)
     }
@@ -472,7 +520,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         rect(x - s, y + s, s * 3 + 1, 1, rgb(0x150A1E))
         for (k in s downTo 0) for (j in -s..s) for (i in -s..s) if (i * i + j * j <= s * s + 1) { // A short roll, its round end towards us.
             val d = sqrt((i * i + j * j).toFloat())
-            set(x + i + k, y + j, if (k > 0) LEAVES[(1.6f - j * 1.2f / s).toInt().coerceIn(0, 2)] else if (d > s - 0.7f && i + j < s / 2) LEAVES[4] else if (d > 1 && (d + 0.5f).toInt() % 2 == 0) LEAVES[2] else LEAVES[3])
+            set(x + i + k, y + j, if (k > 0) dye.leaves[(1.6f - j * 1.2f / s).toInt().coerceIn(0, 2)] else if (d > s - 0.7f && i + j < s / 2) dye.leaves[4] else if (d > 1 && (d + 0.5f).toInt() % 2 == 0) dye.leaves[2] else dye.leaves[3])
         }
     }
 
@@ -480,26 +528,27 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     private fun october() {
         val mx = cx + 4; val my = h - 36 - lift / 3
         dusk(h - 18, 1.2f, 8.8f); glow(mx, my, 50, 2.4f); clouds(my - 4, 9, 0.52f, 1f)
-        paintSky(); stars(130, h - 46); moon(mx, my, 9, HARVEST)
+        paintSky(); stars(130, h - 46); moon(mx, my, 9, dye.harvest)
         land(hills(17, 12 + lift / 3, 44), 4.4f, 0.5f, 6f, 10); val g = IntArray(w) { h - 15 }; grove(g, 7, 3f); land(g, 2f, 0.5f, 1f)
         for (y in h - 15 until h) { // The path.
             val d = (y - (h - 15)) / 15f; val m = cx + 4 + sin(d * 3f) * 7 * (1 - d); val half = 1.5f + d * d * 30
             for (x in (m - half).toInt()..(m + half).toInt()) put(x, y, night, 7.4f - d * 2.4f - abs(x - m) / half * 1.2f + (hash(x / 2, y, 5) - 0.5f) * 0.8f)
         }
         for ((k, t) in listOf(0.34f to 0.45f, 0.69f to 0.45f, 0.22f to 0.72f, 0.81f to 0.72f, 0.04f to 1.1f, 0.97f to 1.1f).withIndex()) {
-            val (a, s) = t; val x = (a * w).toInt(); val base = h - 14 + (s * 9).toInt(); val tall = (26 + lift / 3) * s; val ramp = if (k % 3 == 1) PLUM else LEAVES
-            line(x.toFloat(), base.toFloat(), x.toFloat(), base - tall, night[0], max(1, (s * 3).toInt()))
-            line(x.toFloat(), base - tall * 0.5f, x + tall * 0.3f, base - tall * 0.85f, night[0]); line(x.toFloat(), base - tall * 0.6f, x - tall * 0.28f, base - tall * 0.9f, night[0])
+            val (a, s) = t; val x = (a * w).toInt(); val base = h - 14 + (s * 9).toInt(); val tall = (26 + lift / 3) * s; val ramp = if (k % 3 == 1) dye.plum else dye.leaves
+            val wood = dye.bark?.get(if (s < 0.6f) 3 else 2) ?: night[0]
+            line(x.toFloat(), base.toFloat(), x.toFloat(), base - tall, wood, max(1, (s * 3).toInt()))
+            line(x.toFloat(), base - tall * 0.5f, x + tall * 0.3f, base - tall * 0.85f, wood); line(x.toFloat(), base - tall * 0.6f, x - tall * 0.28f, base - tall * 0.9f, wood)
             for ((i, j, q) in listOf(Triple(-0.45f, 0.95f, 0.3f), Triple(0.45f, 0.98f, 0.3f), Triple(0f, 1.2f, 0.4f), Triple(-0.25f, 0.8f, 0.22f), Triple(0.3f, 0.76f, 0.22f))) crown((x + i * tall).toInt(), (base - j * tall).toInt(), max(2, (q * tall).toInt()), ramp, 1.5f + s * 0.4f)
         }
-        repeat(w / 3) { val x = r.nextInt(w); val y = h - 12 + r.nextInt(12); set(x, y, LEAF[r.nextInt(3)]); if (y > h - 6) set(x + 1, y, LEAF[2]) }
-        repeat(w * h / 900) { val x = r.nextInt(w); val y = h / 3 + r.nextInt(h * 2 / 3); set(x, y, LEAF[r.nextInt(3)]); set(x + 1, y + r.nextInt(2), LEAF[1]) }
+        repeat(w / 3) { val x = r.nextInt(w); val y = h - 12 + r.nextInt(12); set(x, y, dye.leaf[r.nextInt(3)]); if (y > h - 6) set(x + 1, y, dye.leaf[2]) }
+        repeat(w * h / 900) { val x = r.nextInt(w); val y = h / 3 + r.nextInt(h * 2 / 3); set(x, y, dye.leaf[r.nextInt(3)]); set(x + 1, y + r.nextInt(2), dye.leaf[1]) }
     }
 
     /** Birches in fog. */
     private fun november() {
         val mx = w * 3 / 5; val my = h - 42 - lift / 2
-        dusk(h - 14, 2.2f, 7.6f, 1.4f); glow(mx, my, 54, 2.2f); clouds(h - 30, 20, 0.58f, 0.9f, 46f); paintSky(); moon(mx, my, 8, FOG_MOON)
+        dusk(h - 14, 2.2f, 7.6f, 1.4f); glow(mx, my, 54, 2.2f); clouds(h - 30, 20, 0.58f, 0.9f, 46f); paintSky(); moon(mx, my, 8, dye.fogMoon)
         for ((layer, n) in listOf(0 to 15, 1 to 10, 2 to 5)) {
             val ground = hills(listOf(13, 8, 3)[layer], 4, 50)
             repeat(w * n / 180 + 1) { k ->
@@ -517,10 +566,10 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         for (y in 0 until base) {
             val X = (x + lean * (base - y) / h).toInt()
             for (i in 0 until thick) put(X + i, y, frost, listOf(3.4f, 4.6f, 6.6f)[layer] - i * (if (layer == 2) 1.3f else 0.9f) - (if (y > base - 6) 1f else 0f))
-            if (hash(x, y / 2, 3) < (if (layer == 0) 0.1f else 0.17f)) rect(X + (hash(x, y, 4) * thick * 0.6f).toInt(), y, max(1, thick - 1), 1, night[3 - layer])
+            if (hash(x, y / 2, 3) < (if (layer == 0) 0.1f else 0.17f)) rect(X + (hash(x, y, 4) * thick * 0.6f).toInt(), y, max(1, thick - 1), 1, dye.bark?.get(3 - layer) ?: night[3 - layer])
         }
         repeat(2 + layer) { k ->
-            val y = base * (0.08f + 0.19f * k); val dir = if ((k + x) % 2 == 0) 1 else -1; val X = x + lean * (base - y) / h; val l = 4f + layer * 2; val c = night[4 - layer]
+            val y = base * (0.08f + 0.19f * k); val dir = if ((k + x) % 2 == 0) 1 else -1; val X = x + lean * (base - y) / h; val l = 4f + layer * 2; val c = dye.bark?.get(4 - layer) ?: night[4 - layer]
             line(X + if (dir > 0) thick else -1, y, X + dir * l, y - l * 1.3f, c)
             if (layer == 2) line(X + dir * l * 0.6f, y - l * 0.7f, X + dir * l * 1.3f, y - l * 1.1f, c)
         }
@@ -557,6 +606,21 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         land(bank, 0.3f, 0.9f, 0f)
     }
 
+    /** A lake in the woods, for a look without a city. */
+    private fun clearing() {
+        val shore = h - 21; val mx = w * 2 / 5; val my = h - 44 - lift / 2
+        dusk(shore, 0.6f, 7.8f); glow(mx, my, 54, 2.8f); clouds(my + 9, 8, 0.53f, 1f, 36f)
+        paintSky(); stars(70, h - 40); moon(mx, my, 10)
+        land(hills(24, 15 + lift / 2, 42, 0.2f), 4.6f, 0.7f, 6.2f, 12)
+        val far = hills(21, 7, 38); forest(far, 4, 10, 3.2f); land(far, 3.2f, 0.5f, 4.4f, 6)
+        water(shore, 1.3f, 1.1f); path(mx, shore, 9)
+        val bank = IntArray(w) { x -> h + 1 - (abs(x - mx - w / 12).toFloat() / (w * 0.55f)).pow(1.5f).times(20).toInt() }
+        for ((a, t) in listOf(0.02f to 46, 0.1f to 38, 0.17f to 27, 0.74f to 24, 0.81f to 34, 0.89f to 44, 0.97f to 52)) { val x = (a * w).toInt().coerceAtMost(w - 1); pine(x, bank[x] + 2, t + lift / 4, 1.7f) }
+        land(bank, 0.9f, 1.3f, 0.2f, 6)
+        for (x in 0 until w) if (hash(x, 0, 4) < 0.55f) { val t = 1 + (hash(x, 1, 4) * 4).toInt(); rect(x, bank[x] - t, 1, t + 1, night[2]) }
+        repeat(w / 22) { val x = r.nextInt(w); val y = h - 7 - r.nextInt(16); spot(x, y, rgb(0xD08A70), 2, 0.5f); set(x, y, SceneArt.FIREFLY) }
+    }
+
     /** A city asleep across the water, a few windows still lit. */
     private fun midnight() {
         val shore = h - 19; val mx = w / 4; val my = h - 46 - lift / 2
@@ -585,18 +649,5 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
     companion object {
         private val CROSS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val WINDOW = rgb(0xF0B27E)
-        private fun ramp(vararg c: Int) = IntArray(c.size) { rgb(c[it]) }
-        private val MOON = ramp(0x8D64AC, 0xB18FCB, 0xCFB6E2, 0xE6D6F2, 0xF6EEFB)
-        private val ROSE_MOON = ramp(0x9A5FA4, 0xC48BC2, 0xDFB2D6, 0xF0D2E6, 0xFBEDF5)
-        private val HARVEST = ramp(0x9C5A80, 0xC57F80, 0xDFA287, 0xF0C39A, 0xFADDB8)
-        private val FOG_MOON = ramp(0x7A5A98, 0x9478AE, 0xAA90C0, 0xBFA8D2, 0xD0BEDF)
-        /** From the foot of the curtain to its top. */
-        private val AURORA = ramp(0xBBA8F4, 0x9C80E6, 0x8C58CE, 0x9844B4, 0x8C3490)
-        private val TRAIL = ramp(0x3C2061, 0x5F348A, 0x8C5EB0, 0xBC96D6, 0xE6D6F5)
-        private val BLOSSOM = ramp(0x6A2C72, 0x944390, 0xBC62A8, 0xDB8CC2, 0xF2C4E0)
-        private val FIELD = ramp(0x1C0E2E, 0x2B163C, 0x40204C, 0x5C2E58, 0x824A62)
-        private val LEAVES = ramp(0x2E1436, 0x4C1F48, 0x722F54, 0x9E4C58, 0xCB7E62)
-        private val PLUM = ramp(0x2A143A, 0x421E50, 0x602A64, 0x863C74, 0xB05C90)
-        private val LEAF = ramp(0xD08058, 0xB05060, 0x7C3858)
     }
 }

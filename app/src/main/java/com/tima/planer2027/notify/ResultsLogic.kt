@@ -8,6 +8,8 @@ import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.track.TrailStats
+import com.tima.planer2027.ui.kmText
 import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.numberText
@@ -61,7 +63,7 @@ internal fun workoutGoal(s: Settings) = s.goals.workoutMin.coerceAtLeast(1)
 
 internal data class ResultsText(val title: String, val line: String, val full: String)
 
-internal fun resultsText(day: DayData, score: DayScore, s: Settings, saved: Boolean = false): ResultsText {
+internal fun resultsText(day: DayData, score: DayScore, s: Settings, saved: Boolean = false, trail: TrailStats? = null): ResultsText {
     val total = score.total
     val title = (if (saved) "Saved. " else "") + "Day ${day.date.dayOfYear}: " +
         (if (total == null) "no score yet" else "$total - ${Scoring.rank(total).second}")
@@ -83,7 +85,8 @@ internal fun resultsText(day: DayData, score: DayScore, s: Settings, saved: Bool
     )
     val learned = day.learned.trim()
     val line = if (learned.isEmpty()) "What did you learn today?" else "Learned: " + learned.replace('\n', ' ')
-    val full = numbers + listOfNotNull("Still missing: ${missing.joinToString()}".takeIf { missing.isNotEmpty() }) +
+    val way = trail?.let { t -> listOfNotNull("Moved ${kmText(t.metres)}", t.homeMin?.let { "At home ${minutesText(it)}" }).joinToString("  |  ") }
+    val full = numbers + listOfNotNull(way, "Still missing: ${missing.joinToString()}".takeIf { missing.isNotEmpty() }) +
         if (learned.isEmpty()) line else "Learned: $learned"
     return ResultsText(title, line, full.joinToString("\n"))
 }

@@ -76,10 +76,10 @@ import kotlin.math.ceil
 // New optional parameters may be added at the end.
 
 /** Labels and icons of quiet controls. */
-internal val Lavender = Color(0xFFCDB8DF)
+internal val Lavender get() = Pixel.Lavender
 /** The outline of an empty box or switch: brighter than [Pixel.Border], or nobody would find it. */
-internal val ControlEdge = Color(0xFF7C5E99)
-private val DisabledInk = lerp(Pixel.Card, Pixel.TextMuted, 0.75f)
+internal val ControlEdge get() = Pixel.ControlEdge
+private val DisabledInk get() = lerp(Pixel.Card, Pixel.TextMuted, 0.75f)
 private val FocusWidth = 2.dp
 
 /** A plain rounded surface with a thin border. [cut] and [sunken] are left from the old frames and do nothing. */
@@ -276,7 +276,7 @@ fun PixelBar(fraction: Float?, modifier: Modifier = Modifier, color: Color = Pix
     })
 }
 /** Seen on [Pixel.Card] and on [Pixel.Background] alike. */
-private val Track = lerp(Pixel.Elevated, Pixel.Border, 0.6f)
+private val Track get() = lerp(Pixel.Elevated, Pixel.Border, 0.6f)
 
 /** minus, value, plus. The caller clamps. */
 @Composable
@@ -397,22 +397,22 @@ fun PixelNavBar(current: Dest, onSelect: (Dest) -> Unit, modifier: Modifier = Mo
         }
     }
 }
-private val IdleTab = Color(0xFF9A82B3)
+private val IdleTab get() = Pixel.IdleTab
 
 /** On wide windows the content stays centred and no wider than this. */
 internal val MaxContentWidth = 720.dp
 
 /** Backdrops by size in art pixels: a phone needs two, upright and turned. */
-private val backdrops = LruCache<Long, ImageBitmap>(2)
+private val backdrops = LruCache<Triple<Look, Int, Int>, ImageBitmap>(2)
 
 /** The app's backdrop: near-black purple with a soft violet light and a faint dithered pixel texture. Cheap: drawn once. */
 fun Modifier.atmosphere(): Modifier = drawWithCache {
     val u = Pixel.Unit.roundToPx().coerceAtLeast(1)
     val w = (size.width / u).toInt() + 1; val h = (size.height / u).toInt() + 1
-    val key = w.toLong() shl 32 or h.toLong()
+    val key = Triple(Pixel.look, w, h)
     val image = backdrops.get(key) ?: BackdropArt.render(w, h, Pixel.Background.toArgb(), BackdropGlow.toArgb(), BackdropWhisper.toArgb(), Pixel.Light.toArgb())
         .let { Bitmap.createBitmap(it, w, h, Bitmap.Config.ARGB_8888).asImageBitmap() }.also { backdrops.put(key, it) }
     onDrawBehind { drawImage(image, dstSize = IntSize(w * u, h * u), filterQuality = FilterQuality.None) }
 }
-internal val BackdropGlow = lerp(Pixel.Background, Pixel.Primary, 0.26f)
-internal val BackdropWhisper = lerp(Pixel.Background, Pixel.Accent, 0.1f)
+internal val BackdropGlow get() = lerp(Pixel.Background, Pixel.Primary, 0.26f)
+internal val BackdropWhisper get() = lerp(Pixel.Background, Pixel.Accent, 0.1f)

@@ -2,6 +2,9 @@ package com.tima.planer2027.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.tima.planer2027.track.Home
+import com.tima.planer2027.track.TIKTOK
+import com.tima.planer2027.ui.pixel.Look
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +22,17 @@ data class Settings(
     val useHealthConnect: Boolean = false,
     /** One tap on "drink". */
     val cupMl: Int = 250,
+    /** At home, asks whether [homeApps] are really wanted. These and [trackTrail] belong to this phone and are not in backup files. */
+    val homeReminder: Boolean = false,
+    val home: Home? = null,
+    val homeApps: Set<String> = TIKTOK,
+    /** Keeps the places of the day until its results are out. Needs [trackOutdoors], whose service does the work. */
+    val trackTrail: Boolean = false,
+    val look: Look = Look.MIDNIGHT,
 )
+
+/** The first look for a name this version does not know. */
+fun lookOf(name: String?): Look = Look.entries.firstOrNull { it.name == name } ?: Look.MIDNIGHT
 
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -39,6 +52,9 @@ class SettingsStore(context: Context) {
             putBoolean("results_enabled", s.resultsEnabled)
             putBoolean("track_outdoors", s.trackOutdoors); putBoolean("health_connect", s.useHealthConnect)
             putInt("cup_ml", s.cupMl)
+            putString("look", s.look.name); putBoolean("track_trail", s.trackTrail); putBoolean("home_reminder", s.homeReminder); putStringSet("home_apps", s.homeApps)
+            // As text: preferences have no doubles, and a float is off by metres.
+            if (s.home == null) { remove("home_lat"); remove("home_lon") } else { putString("home_lat", s.home.lat.toString()); putString("home_lon", s.home.lon.toString()) }
         }
         state.value = s
     }
@@ -59,6 +75,11 @@ class SettingsStore(context: Context) {
             trackOutdoors = prefs.getBoolean("track_outdoors", d.trackOutdoors),
             useHealthConnect = prefs.getBoolean("health_connect", d.useHealthConnect),
             cupMl = prefs.getInt("cup_ml", d.cupMl),
+            look = lookOf(prefs.getString("look", null)),
+            trackTrail = prefs.getBoolean("track_trail", d.trackTrail),
+            homeReminder = prefs.getBoolean("home_reminder", d.homeReminder),
+            home = prefs.getString("home_lat", null)?.toDoubleOrNull()?.let { lat -> prefs.getString("home_lon", null)?.toDoubleOrNull()?.let { Home(lat, it) } },
+            homeApps = prefs.getStringSet("home_apps", null)?.toSet() ?: d.homeApps,
         )
     }
 }

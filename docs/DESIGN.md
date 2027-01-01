@@ -7,6 +7,9 @@ Calm, premium, creative. Not a game, not a gaming dashboard, nothing medieval, g
 small marks, never surfaces. Charts: one violet hue per chart, accent for today or the selected bar. Text contrast at least 4.5:1:
 `Text`, `TextSoft`, `Pink`, and `Light` only for large or bold text and icons. `TextMuted` for placeholders only.
 
+**Looks** Two, chosen in Settings: Midnight (purple) and Forest (green, with amber as accent and brown bark). Token names are roles:
+`Pink` is amber in Forest. A new look needs a `Palette`, a sprite palette, a `Dye` in `SceneArt`, and the `widget_*` drawables.
+
 **Type** Inter (`MaterialTheme.typography`) for every letter and number. Hierarchy from size and weight, not colour or boxes.
 Labels are quiet. Never pixelate text, buttons, forms or controls.
 

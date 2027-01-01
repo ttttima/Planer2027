@@ -6,6 +6,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -18,43 +21,74 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.tima.planer2027.R
 
+/** The looks to choose from. Names are stored: never rename one. */
+enum class Look(val label: String, val about: String) {
+    MIDNIGHT("Midnight", "Purple night"),
+    FOREST("Forest", "Green woods"),
+}
+
+/** The colours of one [Look], in the order of [Pixel]. */
+private class Palette(vararg rgb: Int) { val colors = rgb.map { Color(it or (0xFF shl 24)) } }
+private val MIDNIGHT = Palette(
+    0x13091F, 0x100719, 0x160B24, 0x20112F, 0x29163D, 0x170C25,
+    0x39204F, 0x7136A1, 0x563078, 0x8139B5, 0xA45BCB, 0xF4ECFA,
+    0xB9A9C9, 0x81718F, 0xC23891, 0xD66AAE, 0xE64C5F, 0xFF7838,
+    0x301A44, 0xC08AE0, 0xCDB8DF, 0x7C5E99, 0x9A82B3,
+)
+private val FOREST = Palette(
+    0x0A150E, 0x07110B, 0x0C1A11, 0x12241A, 0x1A3123, 0x0B1A11,
+    0x2A4936, 0x2E7546, 0x2A5939, 0x337E4B, 0x67B472, 0xF1F7EC,
+    0xB2C6B2, 0x74897A, 0xB57C45, 0xDDAA6B, 0xEC6A5C, 0xF08E42,
+    0x1E3829, 0x94CF9A, 0xC8DDC6, 0x658A6E, 0x88A68D,
+)
+
 /**
- * Clean dark purple: modern first, pixel art second. About 70% near-black purple, 20% lighter purple surfaces, 7% violet and
- * magenta, 3% highlights. The app has no light theme. See docs/DESIGN.md.
+ * The colours of the app: modern first, pixel art second. About 70% near-black, 20% lighter surfaces, 7% main colour and
+ * accent, 3% highlights. Both looks are dark. Everything follows [look] at once, so never keep a colour in a top-level val.
+ * See docs/DESIGN.md.
  */
 object Pixel {
+    /** Set from the settings by PlanerApp. */
+    var look by mutableStateOf(Look.MIDNIGHT)
+    private fun c(i: Int) = (if (look == Look.FOREST) FOREST else MIDNIGHT).colors[i]
+
     /** Under everything, and the navigation bar. */
-    val Ink = Color(0xFF13091F)
+    val Ink get() = c(0)
     /** Screen background. */
-    val Background = Color(0xFF100719)
-    val BackgroundSoft = Color(0xFF160B24)
-    val Card = Color(0xFF20112F)
+    val Background get() = c(1)
+    val BackgroundSoft get() = c(2)
+    val Card get() = c(3)
     /** Surfaces on a card, chips, empty tracks. */
-    val Elevated = Color(0xFF29163D)
-    val Input = Color(0xFF170C25)
+    val Elevated get() = c(4)
+    val Input get() = c(5)
     /** Thin borders and separators. */
-    val Border = Color(0xFF39204F)
+    val Border get() = c(6)
     /** Filled buttons and selected states, with [Text] on top. Too dark to be text itself: use [Light]. */
-    val Primary = Color(0xFF7136A1)
-    val Deep = Color(0xFF563078)
-    val Royal = Color(0xFF8139B5)
+    val Primary get() = c(7)
+    val Deep get() = c(8)
+    val Royal get() = c(9)
     /** Icons, links and active labels. */
-    val Light = Color(0xFFA45BCB)
-    val Text = Color(0xFFF4ECFA)
-    val TextSoft = Color(0xFFB9A9C9)
+    val Light get() = c(10)
+    val Text get() = c(11)
+    val TextSoft get() = c(12)
     /** Placeholders and disabled only: low contrast. */
-    val TextMuted = Color(0xFF81718F)
+    val TextMuted get() = c(13)
     /** The one highlight: active marks, today, progress that matters. Sparingly. */
-    val Accent = Color(0xFFC23891)
+    val Accent get() = c(14)
     /** [Accent] where it is text or a small icon. */
-    val Pink = Color(0xFFD66AAE)
-    val Danger = Color(0xFFE64C5F)
-    val Warm = Color(0xFFFF7838)
+    val Pink get() = c(15)
+    val Danger get() = c(16)
+    val Warm get() = c(17)
+    internal val ScoreLow get() = c(18)
+    internal val ScoreText get() = c(19)
+    internal val Lavender get() = c(20)
+    internal val ControlEdge get() = c(21)
+    internal val IdleTab get() = c(22)
 
     /** One art pixel of scenes, icons and dithered details. */
     val Unit = 2.dp
 
-    /** Score 0-100 (null: no data) to a colour, for badges, heatmaps and calendars: one violet scale, pink only for the rare 95+. */
+    /** Score 0-100 (null: no data) to a colour, for badges, heatmaps and calendars: one scale of the main colour, the accent only for the rare 95+. */
     fun score(score: Int?): Color = when {
         score == null -> Elevated
         score >= 95 -> Pink
@@ -62,7 +96,7 @@ object Pixel {
         score >= 65 -> Royal
         score >= 50 -> Deep
         score >= 30 -> Border
-        else -> Color(0xFF301A44)
+        else -> ScoreLow
     }
     /** Text and icons on top of a [score] coloured background. */
     fun onScore(score: Int?): Color = if (score != null && score >= 80) Background else Text
@@ -70,7 +104,7 @@ object Pixel {
     fun scoreText(score: Int?): Color = when {
         score == null -> TextSoft
         score >= 95 -> Pink
-        score >= 50 -> Color(0xFFC08AE0)
+        score >= 50 -> ScoreText
         else -> TextSoft
     }
 }

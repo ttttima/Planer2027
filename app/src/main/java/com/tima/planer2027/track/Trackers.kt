@@ -59,7 +59,7 @@ object Trackers {
                 "track", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).build(),
             )
             app.planer.scope.launch {
-                app.planer.settings.settings.map { it.trackOutdoors to it.useHealthConnect }.distinctUntilChanged().drop(1).collect {
+                app.planer.settings.settings.map { listOf(it.trackOutdoors, it.useHealthConnect, it.homeReminder && it.home != null) }.distinctUntilChanged().drop(1).collect {
                     start(app)
                     sync(app)
                 }
@@ -83,6 +83,8 @@ object Trackers {
         var nights = emptyMap<LocalDate, Int>()
         var steps = emptyMap<LocalDate, Int>()
         var health = emptyMap<LocalDate, Map<Metric, Int>>()
+        // Yesterday's points go even if no results came and nothing new was recorded.
+        attempt("trail") { Trail.finish(app, LocalDate.now(zone).minusDays(1)) }
         attempt("usage") { nights = Usage.collect(app, zone) }
         attempt("steps") { steps = Steps.collect(app, zone) }
         attempt("health") {

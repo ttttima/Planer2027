@@ -168,7 +168,7 @@ private val StatKind.icon get() = when (this) {
     StatKind.WORKOUT -> Sprite.SWORD; StatKind.STEPS -> Sprite.BOOT; StatKind.SLEEP -> Sprite.BED; StatKind.MOOD -> Sprite.HEART
 }
 /** The violet of every chart, just bright enough to stand out at 3:1 on a card. */
-private val Bars = lerp(Pixel.Royal, Pixel.Light, 0.6f)
+private val Bars get() = lerp(Pixel.Royal, Pixel.Light, 0.6f)
 
 @Composable
 private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen: (Point) -> Unit) {

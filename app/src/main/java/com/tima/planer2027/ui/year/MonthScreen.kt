@@ -221,8 +221,8 @@ private fun MonthCover(month: Int, nav: Nav) {
 }
 
 /** The small marks under a day. */
-private val OpenMark = Pixel.Warm
-private val LearnedMark = Pixel.Light
+private val OpenMark get() = Pixel.Warm
+private val LearnedMark get() = Pixel.Light
 
 private data class CellInfo(val score: Int?, val openTasks: Int, val learned: Boolean)
 

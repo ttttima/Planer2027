@@ -2,15 +2,21 @@ package com.tima.planer2027
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.lifecycleScope
 import com.tima.planer2027.track.Trackers
 import com.tima.planer2027.ui.AppRoot
 import com.tima.planer2027.ui.Dest
+import com.tima.planer2027.ui.pixel.Look
+import com.tima.planer2027.ui.pixel.Pixel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -23,7 +29,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         // Reopened from Recents, the intent is an old one: yesterday's notification must not open again.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) requested.value = destOf(intent)
-        setContent { AppRoot(requested) }
+        setContent {
+            val look = Pixel.look
+            LaunchedEffect(look) {
+                window.setBackgroundDrawable(Pixel.Background.toArgb().toDrawable())
+                // Remembered by the system for the next start.
+                if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(if (look == Look.FOREST) R.style.Theme_Planer_Forest else R.style.Theme_Planer)
+            }
+            AppRoot(requested)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

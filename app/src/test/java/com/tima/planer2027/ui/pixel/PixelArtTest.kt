@@ -10,11 +10,13 @@ import org.junit.Test
 
 class PixelArtTest {
     @Test fun `every sprite is drawn and different`() {
-        val all = Sprite.entries.map { SpriteArt.decode(it) }
+        for (look in Look.entries) {
+        val all = Sprite.entries.map { SpriteArt.decode(it, look) }
         // Signs are thin lines, pictures fill their square.
         val signs = setOf(Sprite.PLUS, Sprite.MINUS, Sprite.CHECK, Sprite.CROSS, Sprite.LEFT, Sprite.RIGHT, Sprite.EDIT)
         all.forEachIndexed { i, px -> assertTrue("${Sprite.entries[i]}", px.size == 256 && px.count { it != 0 } > if (Sprite.entries[i] in signs) 18 else 50) }
         assertEquals(all.size, all.map { it.toList() }.toSet().size)
+        }
     }
 
     @Test fun `tinted sprites lose the outline and keep the shape`() {
@@ -26,14 +28,14 @@ class PixelArtTest {
 
     @Test fun `scenes fill every size and never change`() {
         // Widget, month card, banner, tablet, whole phone, next to nothing.
-        for ((w, h) in listOf(1080 to 480, 330 to 180, 1080 to 168, 2560 to 400, 1080 to 2340, 3 to 3)) for (s in Scene.entries) {
+        for ((w, h) in listOf(1080 to 480, 330 to 180, 1080 to 168, 2560 to 400, 1080 to 2340, 3 to 3)) for (s in Scene.entries) for (look in Look.entries) {
             val f = SceneArt.fit(w, h)
             assertTrue("$w x $h", f.w * f.scale >= w && f.h * f.scale >= h && f.left(w) <= 0 && f.top(h) <= 0)
             assertTrue(f.left(w) + f.w * f.scale >= w && f.top(h) + f.h * f.scale >= h)
-            val px = SceneArt.render(s, f.w, f.h)
+            val px = SceneArt.render(s, f.w, f.h, look)
             assertTrue("$s has holes", px.all { it ushr 24 == 255 })
-            assertArrayEquals(px, SceneArt.render(s, f.w, f.h))
-            for (n in listOf(0, 1, 5000)) for (k in SceneArt.Motion(s, px, f.w, f.h).frame(n)) assertTrue(k.x in 0 until f.w && k.y in 0 until f.h)
+            assertArrayEquals(px, SceneArt.render(s, f.w, f.h, look))
+            for (n in listOf(0, 1, 5000)) for (k in SceneArt.Motion(s, px, f.w, f.h, look).frame(n)) assertTrue(k.x in 0 until f.w && k.y in 0 until f.h)
         }
     }
 
@@ -57,9 +59,11 @@ class PixelArtTest {
         assertTrue((0 until EmblemArt.COLUMNS).all { EmblemArt.column(it, 100) == 7 })
     }
 
+    private fun everyLook(check: () -> Unit) = try { for (look in Look.entries) { Pixel.look = look; check() } } finally { Pixel.look = Look.MIDNIGHT }
+
     private fun contrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
 
-    @Test fun `the backdrop never gets in the way of text`() {
+    @Test fun `the backdrop never gets in the way of text`() = everyLook {
         // Phone, tablet, next to nothing.
         for ((w, h) in listOf(216 to 480, 640 to 400, 1 to 1)) {
             val px = BackdropArt.render(w, h, Pixel.Background.toArgb(), BackdropGlow.toArgb(), BackdropWhisper.toArgb(), Pixel.Light.toArgb())
@@ -69,7 +73,7 @@ class PixelArtTest {
         }
     }
 
-    @Test fun `text is readable`() {
+    @Test fun `text is readable`() = everyLook {
         val surfaces = listOf(Pixel.Background, Pixel.Card, Pixel.Elevated, Pixel.Input, Pixel.Ink, BackdropGlow)
         val pairs = surfaces.flatMap { bg -> listOf(Pixel.Text to bg, Pixel.TextSoft to bg, Pixel.Pink to bg, Lavender to bg) } +
             listOf(Pixel.Danger to Pixel.Card, Pixel.Danger to Pixel.Background, Pixel.Text to Pixel.Deep) +

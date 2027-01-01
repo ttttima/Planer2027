@@ -5,7 +5,9 @@ import android.content.Context
 import com.tima.planer2027.data.Repository
 import com.tima.planer2027.data.SettingsStore
 import com.tima.planer2027.notify.DayResults
+import com.tima.planer2027.notify.WakeAlarm
 import com.tima.planer2027.track.Trackers
+import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.widget.PlannerWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +26,10 @@ class PlanerApp : Application() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        Pixel.look = settings.settings.value.look
+        scope.launch { settings.settings.collect { Pixel.look = it.look } }
         DayResults.schedule(this)
+        WakeAlarm.restore(this)
         Trackers.start(this)
         scope.launch {
             combine(repo.changes, settings.settings) { _, _ -> }.debounce(400).collect { PlannerWidget.refresh(this@PlanerApp) }

@@ -1,7 +1,7 @@
 # Planer 2027
 
 A planner for the whole of 2027 on your Android phone. It tracks most of the day by itself, asks for the rest with one tap, and
-gives every day a score from 0 to 100. Clean dark purple, with a little pixel art.
+gives every day a score from 0 to 100. Clean and dark, with a little pixel art, in purple or forest green.
 
 **[Download the latest APK](https://github.com/ttttima/Planer2027/releases/latest)** (Android 8 or newer)
 
@@ -11,8 +11,11 @@ gives every day a score from 0 to 100. Clean dark purple, with a little pixel ar
 - **Year and months**: all twelve months, a year in pixels, calendars, goals, summaries.
 - **Day results at 23:00** local time, as a notification. Answer "What did you learn today?" right there.
 - **Widget** with the day in brief, and buttons for water and workout.
+- **Home reminder**: set your home, and the app asks whether you really want TikTok (or other apps) when you open it there, then every
+  10 minutes.
 - **Journal** and **Stats** for everything you learned and measured.
 - **Updates** arrive inside the app.
+- **Alarm** in one tap: it rings once, after your sleep goal, whatever time it is.
 
 ## Install
 
@@ -29,9 +32,13 @@ gives every day a score from 0 to 100. Clean dark purple, with a little pixel ar
 | Health Connect | Workouts, sleep, steps and water from a watch or other apps |
 | Notifications, exact alarms | Day results on time |
 
-Time outdoors is an estimate from GPS reception and movement. You can correct every number, and what you type always wins.
+Time outdoors is an estimate from GPS reception, speed and steps. Anything faster than 10 km/h is a ride and does not count, unless your
+steps show that you are running. You can correct every number, and what you type always wins.
 
 ## Privacy
+
+If you let it remember where you were, those places stay in one file on the phone and are deleted when the day results come out. Only
+the distance, the time at home and the number of places are kept. Your home is stored on the phone only, and not in backups.
 
 Your data stays on the phone: no account, no ads, no analytics. The app goes online only to ask GitHub for a new version and to
 download it. Backups are plain files that you save yourself, and they are not encrypted.

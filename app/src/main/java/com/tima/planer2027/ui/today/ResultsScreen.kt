@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,9 +36,13 @@ import com.tima.planer2027.data.Metric
 import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.planer
+import com.tima.planer2027.track.Trail
+import com.tima.planer2027.track.TrailStats
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.dateText
+import com.tima.planer2027.ui.kmText
+import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
@@ -49,6 +54,8 @@ import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The 23:00 look back at the day. It stays on [date] after midnight, and is not limited to the planner's year. */
 @Composable
@@ -83,6 +90,22 @@ private fun Results(day: DayData, today: LocalDate, settings: Settings, scores: 
         SectionHeader("What made your score", icon = Sprite.GEM)
         Spacer(Modifier.height(8.dp))
         PartRows(day, score, settings.goals)
+    }
+
+    val context = LocalContext.current
+    val trail by produceState<TrailStats?>(null, day) { value = withContext(Dispatchers.IO) { runCatching { Trail.stats(context, day.date) }.getOrNull() } }
+    trail?.let { t ->
+        PixelPanel(Modifier.fillMaxWidth()) {
+            SectionHeader("Where the day went", icon = Sprite.BOOT)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
+                listOfNotNull("Moved" to kmText(t.metres), t.homeMin?.let { "At home" to minutesText(it) }, "Places" to t.places.toString()).forEach { (label, value) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(4.dp)) { Hint(label); Text(value, style = MaterialTheme.typography.titleLarge) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Hint("Where you were is erased once the day results are out. Only these numbers stay.")
+        }
     }
 
     // What was missing on arrival stays, or a tile would vanish after the first cup.

@@ -37,7 +37,8 @@ fun DayScreen(date: LocalDate, nav: Nav) {
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
-                Cover(Scene.month(day.monthValue), 120.dp)
+                // From today back, the score brings the picture.
+                if (day > today) Cover(Scene.month(day.monthValue), 120.dp)
                 Column(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
                     Text(dateText(day), style = MaterialTheme.typography.headlineLarge)
                     Hint("${relativeDay(day, today)}. ${yearProgress(day).first}.")

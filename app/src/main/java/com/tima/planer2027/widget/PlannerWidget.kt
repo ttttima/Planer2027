@@ -30,6 +30,7 @@ import com.tima.planer2027.notify.syncFor
 import com.tima.planer2027.notify.workoutMissing
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.Dest
+import com.tima.planer2027.ui.pixel.Look
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.Sprite
 import com.tima.planer2027.ui.pixel.Sprites
@@ -136,6 +137,11 @@ class PlannerWidget : AppWidgetProvider() {
         private fun views(context: Context, b: Brief, w: Float, h: Float, scale: Float): RemoteViews {
             val form = formOf(w, h)
             val v = RemoteViews(context.packageName, if (form == Form.SHORT) R.layout.widget_planner_short else R.layout.widget_planner)
+            val forest = Pixel.look == Look.FOREST
+            fun back(id: Int, midnight: Int, woods: Int) = v.setInt(id, "setBackgroundResource", if (forest) woods else midnight)
+            back(android.R.id.background, R.drawable.widget_panel, R.drawable.widget_panel_forest)
+            back(R.id.widget_water, R.drawable.widget_button_main, R.drawable.widget_button_main_forest)
+            back(R.id.widget_workout, R.drawable.widget_button, R.drawable.widget_button_forest)
             val art = WidgetArt(context, scale)
             val a = arrange(b, w, h, art.fontScale, art::measure)
             val (px, py) = paddingOf(w, h, a.airy)

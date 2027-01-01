@@ -3,6 +3,7 @@ package com.tima.planer2027.ui.settings
 import com.tima.planer2027.data.Goals
 import com.tima.planer2027.data.ScorePart
 import com.tima.planer2027.data.Settings
+import com.tima.planer2027.data.lookOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -61,7 +62,7 @@ object Backup {
                 .put("goal_workout", s.goals.workoutMin).put("goal_steps", s.goals.steps).put("goal_sleep", s.goals.sleepMin)
                 .put("weights", JSONObject().also { o -> s.weights.forEach { (p, w) -> o.put(p.key, w) } })
                 .put("results_hour", s.resultsHour).put("results_minute", s.resultsMinute).put("results_enabled", s.resultsEnabled)
-                .put("track_outdoors", s.trackOutdoors).put("health_connect", s.useHealthConnect).put("cup_ml", s.cupMl),
+                .put("track_outdoors", s.trackOutdoors).put("health_connect", s.useHealthConnect).put("cup_ml", s.cupMl).put("look", s.look.name),
         )
         .put(
             "tables", JSONObject().also { o ->
@@ -138,6 +139,7 @@ object Backup {
             trackOutdoors = flag("track_outdoors", d.trackOutdoors),
             useHealthConnect = flag("health_connect", d.useHealthConnect),
             cupMl = int(o, "cup_ml", d.cupMl, 1..10_000),
+            look = lookOf(o.opt("look") as? String),
         )
     }
 

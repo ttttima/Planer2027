@@ -58,7 +58,7 @@ object BackupJob {
         val file = (state.value as? BackupState.Confirm)?.file ?: return
         run(app, "Restoring...", "Nothing was changed. ") {
             app.repo.importTables(file.tables)
-            app.settings.update { file.settings }
+            app.settings.update { file.settings.copy(homeReminder = it.homeReminder, home = it.home, homeApps = it.homeApps, trackTrail = it.trackTrail) }
             Trackers.onImported(app)
             // The data is in by now: trouble here must not read as "nothing was changed".
             runCatching { DayResults.schedule(app); Trackers.start(app) }.onFailure { Log.w("Backup", "restart failed", it) }

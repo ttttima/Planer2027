@@ -65,7 +65,7 @@ internal val ScorePart.sprite: Sprite get() = when (this) {
 }
 
 /** One colour for every bar: what it measures is said next to it. */
-private val BarColor = Pixel.Light
+private val BarColor get() = Pixel.Light
 
 /** Every part of the score with its points, and the sum. */
 @Composable
@@ -96,7 +96,7 @@ private fun PartRow(p: PartScore, detail: String) = Row(Modifier.fillMaxWidth())
     }
 }
 
-/** The tracked numbers, two per row on a phone, with screen time in full width on top. [onEdit] opens the correction dialog. */
+/** The tracked numbers, two per row on a phone, with screen time and its apps in full width below. [onEdit] opens the correction dialog. */
 @Composable
 internal fun TrackedTiles(
     day: DayData, settings: Settings, states: Map<Metric, TrackerState>?, isToday: Boolean,
@@ -105,8 +105,6 @@ internal fun TrackedTiles(
     val g = settings.goals
     // Access can only change what is tracked from now on, so a past day does not ask for it.
     fun needsAccess(m: Metric) = isToday && states?.get(m) == TrackerState.OFF && day.metrics[m]?.manual == null
-    ScreenTile(day, g.screenMin, needsAccess(Metric.SCREEN_MIN), onEdit, onEnable)
-
     val tiles = listOf(
         Triple(Metric.OUTDOOR_MIN, ScorePart.OUTDOOR, g.outdoorMin), Triple(Metric.STEPS, ScorePart.STEPS, g.steps),
         Triple(Metric.SLEEP_MIN, ScorePart.SLEEP, g.sleepMin),
@@ -127,6 +125,7 @@ internal fun TrackedTiles(
             }
         }
     }
+    ScreenTile(day, g.screenMin, needsAccess(Metric.SCREEN_MIN), onEdit, onEnable)
 }
 
 @Composable
@@ -183,17 +182,13 @@ private fun ScreenTile(day: DayData, goal: Int, needsAccess: Boolean, onEdit: (M
     }
 }
 
-/** What people add themselves, one tap away: under each other on a phone, side by side on a wide window. */
+/** What people add themselves, one tap away. */
 @Composable
-internal fun QuickActions(day: DayData, settings: Settings, water: Boolean = true, workout: Boolean = true, onEdit: (Metric) -> Unit) {
-    if (water && workout && wideWindow()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        WaterTile(day, settings, Modifier.weight(1f).fillMaxHeight(), onEdit)
-        WorkoutTile(day, settings, Modifier.weight(1f).fillMaxHeight(), onEdit)
-    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (water) WaterTile(day, settings, Modifier.fillMaxWidth(), onEdit)
-        if (workout) WorkoutTile(day, settings, Modifier.fillMaxWidth(), onEdit)
+internal fun QuickActions(day: DayData, settings: Settings, water: Boolean = true, workout: Boolean = true, onEdit: (Metric) -> Unit) =
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+        if (water) WaterTile(day, settings, Modifier.weight(1f).fillMaxHeight(), onEdit)
+        if (workout) WorkoutTile(day, settings, Modifier.weight(1f).fillMaxHeight(), onEdit)
     }
-}
 
 @Composable
 private fun WaterTile(day: DayData, settings: Settings, modifier: Modifier, onEdit: (Metric) -> Unit) {
@@ -202,12 +197,10 @@ private fun WaterTile(day: DayData, settings: Settings, modifier: Modifier, onEd
     val cup = settings.cupMl
     fun add(delta: Int) = context.write { addManual(day.date, Metric.WATER_ML, delta) }
     PixelPanel(modifier, onClick = { onEdit(Metric.WATER_ML) }) {
-        TileValue(Metric.WATER_ML, ScorePart.WATER, ml, settings.goals.waterMl)
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        TileValue(Metric.WATER_ML, ScorePart.WATER, ml, settings.goals.waterMl) {
             PixelIconButton(Sprite.MINUS, "Remove $cup ml", { add(-cup) }, enabled = (ml ?: 0) > 0)
-            PixelButton("+${numberText(cup)} ml", { add(cup) }, Modifier.weight(1f), icon = Sprite.POTION, enabled = (ml ?: 0) + cup <= Metric.WATER_ML.maxValue)
-            PixelIconButton(Sprite.EDIT, "Other amount", { onEdit(Metric.WATER_ML) })
         }
+        PixelButton("+${numberText(cup)} ml", { add(cup) }, Modifier.fillMaxWidth(), enabled = (ml ?: 0) + cup <= Metric.WATER_ML.maxValue)
     }
 }
 
@@ -218,29 +211,31 @@ private fun WorkoutTile(day: DayData, settings: Settings, modifier: Modifier, on
     val goal = settings.goals.workoutMin.coerceAtLeast(1)
     fun set(v: Int?) = context.write { setManual(day.date, Metric.WORKOUT_MIN, v) }
     PixelPanel(modifier, onClick = { onEdit(Metric.WORKOUT_MIN) }) {
-        TileValue(Metric.WORKOUT_MIN, ScorePart.WORKOUT, minutes, goal)
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if ((minutes ?: 0) < goal) PixelButton("Done", { set(goal) }, Modifier.weight(1f), icon = Sprite.SWORD)
-            else Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                PixelIcon(Sprite.CHECK, null, size = 20.dp, tint = Pixel.Pink)
-                Spacer(Modifier.width(8.dp))
-                Text("Workout done", style = MaterialTheme.typography.titleSmall)
-            }
-            if (day.metrics[Metric.WORKOUT_MIN]?.manual != null) PixelButton("Undo", { set(null) }, kind = ButtonKind.SECONDARY)
+        TileValue(Metric.WORKOUT_MIN, ScorePart.WORKOUT, minutes, goal) {
             PixelIconButton(Sprite.EDIT, "Type workout minutes", { onEdit(Metric.WORKOUT_MIN) })
+        }
+        if ((minutes ?: 0) < goal) PixelButton("Done", { set(goal) }, Modifier.fillMaxWidth())
+        else if (day.metrics[Metric.WORKOUT_MIN]?.manual != null) PixelButton("Undo", { set(null) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+        else Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            PixelIcon(Sprite.CHECK, null, size = 20.dp, tint = Pixel.Pink)
+            Spacer(Modifier.width(8.dp))
+            Text("Done", style = MaterialTheme.typography.titleSmall)
         }
     }
 }
 
 @Composable
-private fun TileValue(m: Metric, part: ScorePart, value: Int?, goal: Int) {
+private fun ColumnScope.TileValue(m: Metric, part: ScorePart, value: Int?, goal: Int, action: @Composable () -> Unit) {
     TileHead(part.sprite, m.label)
     Spacer(Modifier.height(8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BigValue(m, value, Modifier.weight(1f))
-        Hint("Goal ${metricText(m, goal)}")
+    BigValue(m, value)
+    PixelBar(value?.let { it.toFloat() / goal.coerceAtLeast(1) }, Modifier.padding(top = 8.dp), BarColor)
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Hint("Goal ${metricText(m, goal)}", Modifier.weight(1f))
+        action()
     }
-    PixelBar(value?.let { it.toFloat() / goal.coerceAtLeast(1) }, Modifier.padding(top = 8.dp, bottom = 16.dp), BarColor)
+    // Buttons of two tiles line up at the bottom.
+    Spacer(Modifier.weight(1f))
 }
 
 private val MOODS = listOf(Sprite.MOOD_1 to "Awful", Sprite.MOOD_2 to "Bad", Sprite.MOOD_3 to "Okay", Sprite.MOOD_4 to "Good", Sprite.MOOD_5 to "Great")

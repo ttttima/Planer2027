@@ -58,11 +58,11 @@ enum class Sprite {
 }
 
 object Sprites {
-    private val decoded = arrayOfNulls<IntArray>(Sprite.entries.size)
-    private val images = HashMap<Pair<Sprite, Int?>, ImageBitmap>()
+    private val decoded = java.util.concurrent.ConcurrentHashMap<Pair<Sprite, Look>, IntArray>()
+    private val images = HashMap<Triple<Sprite, Look, Int?>, ImageBitmap>()
 
     /** ARGB, 16 x 16, row by row, 0 for transparent. Shared: do not change it. */
-    fun pixels(s: Sprite): IntArray = decoded[s.ordinal] ?: SpriteArt.decode(s).also { decoded[s.ordinal] = it }
+    fun pixels(s: Sprite, look: Look = Pixel.look): IntArray = decoded.getOrPut(s to look) { SpriteArt.decode(s, look) }
 
     /**
      * For the widget and notifications. Scaled without smoothing. [tint] makes it one colour with see-through fills, so a tinted
@@ -75,14 +75,14 @@ object Sprites {
     }
 
     internal fun image(s: Sprite, tint: Int?): ImageBitmap = synchronized(images) {
-        images.getOrPut(s to tint) { bitmap(s, 1, tint).asImageBitmap() }
+        images.getOrPut(Triple(s, Pixel.look, tint)) { bitmap(s, 1, tint).asImageBitmap() }
     }
 }
 
 /** [tint] null keeps the sprite's own colours. Sizes that are multiples of 16 look sharpest. */
 @Composable
 fun PixelIcon(sprite: Sprite, contentDescription: String?, modifier: Modifier = Modifier, size: Dp = 24.dp, tint: Color? = null) {
-    val image = remember(sprite, tint) { Sprites.image(sprite, tint?.toArgb()) }
+    val image = remember(sprite, tint, Pixel.look) { Sprites.image(sprite, tint?.toArgb()) }
     Canvas(modifier.size(size).then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription; role = Role.Image } else Modifier)) {
         val px = this.size.width.toInt()
         // Equally big pixels look better than an exact size, as long as the icon stays about as big as asked.
@@ -96,16 +96,16 @@ fun PixelIcon(sprite: Sprite, contentDescription: String?, modifier: Modifier = 
 /** The landscapes as bitmaps. */
 object Scenes {
     internal class Picture(val fit: SceneArt.Fit, val image: Bitmap, val motion: SceneArt.Motion)
-    private val cache = LruCache<Triple<Scene, Int, Int>, Picture>(20)
+    private val cache = LruCache<List<Any>, Picture>(20)
 
-    internal fun picture(scene: Scene, width: Int, height: Int): Picture {
+    internal fun picture(scene: Scene, width: Int, height: Int, look: Look = Pixel.look): Picture {
         val fit = SceneArt.fit(width, height)
-        val key = Triple(scene, fit.w, fit.h)
+        val key = listOf(scene, fit.w, fit.h, look)
         val old = cache.get(key)
         // The same art can be asked for at another scale.
         if (old != null) return if (old.fit.scale == fit.scale) old else Picture(fit, old.image, old.motion)
-        val px = SceneArt.render(scene, fit.w, fit.h)
-        return Picture(fit, Bitmap.createBitmap(px, fit.w, fit.h, Bitmap.Config.ARGB_8888), SceneArt.Motion(scene, px, fit.w, fit.h)).also { cache.put(key, it) }
+        val px = SceneArt.render(scene, fit.w, fit.h, look)
+        return Picture(fit, Bitmap.createBitmap(px, fit.w, fit.h, Bitmap.Config.ARGB_8888), SceneArt.Motion(scene, px, fit.w, fit.h, look)).also { cache.put(key, it) }
     }
 
     /** The scene filling [width] x [height] pixels, for the widget. Safe on any thread. */
@@ -130,7 +130,7 @@ object Scenes {
  * the system's animations are off or the app is in the background.
  */
 @Composable
-fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = true) {
+fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = true, look: Look = Pixel.look) {
     val frame = remember { mutableIntStateOf(0) }
     var big by remember { mutableStateOf(false) }
     val minWidth = with(LocalDensity.current) { 200.dp.roundToPx() }
@@ -146,7 +146,7 @@ fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = 
     Spacer(
         modifier.onSizeChanged { big = it.width >= minWidth }.clipToBounds().drawWithCache {
             val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
-            val p = Scenes.picture(scene, w, h); val k = p.fit.scale
+            val p = Scenes.picture(scene, w, h, look); val k = p.fit.scale
             val image = p.image.asImageBitmap()
             val x = p.fit.left(w); val y = p.fit.top(h)
             onDrawBehind {

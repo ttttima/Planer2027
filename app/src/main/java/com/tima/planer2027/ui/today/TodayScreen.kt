@@ -29,7 +29,6 @@ import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
 import com.tima.planer2027.ui.pixel.PixelButton
-import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.update.UpdateBanner
 
 /** The dashboard. Also works before and after the planner's year: the day is tracked all the same. */
@@ -38,7 +37,6 @@ fun TodayScreen(nav: Nav) {
     val today by rememberToday()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
-            Cover(Scene.month(today.monthValue), 176.dp)
             Column(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
                 val (line, fraction) = yearProgress(today)
                 Text(dateText(today), style = MaterialTheme.typography.headlineLarge)

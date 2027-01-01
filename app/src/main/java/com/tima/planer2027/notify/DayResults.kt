@@ -25,6 +25,7 @@ import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
 import com.tima.planer2027.planer
 import com.tima.planer2027.track.Trackers
+import com.tima.planer2027.track.Trail
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.Sprite
@@ -103,6 +104,8 @@ object DayResults {
         val p = planned(context)?.takeIf { isOverdue(it, ZonedDateTime.now()) } ?: return@withLock
         try {
             syncFor(context, 20_000)
+            // Its numbers go into the results, the places themselves are deleted.
+            runCatching { Trail.finish(context, p.day) }.onFailure { Log.w("Planer", "Trail not finished: ${it.javaClass.simpleName}") }
             post(context, p.day, alert = true)
         } finally {
             done(context, p)
@@ -134,12 +137,12 @@ object DayResults {
         val s = app.settings.settings.value
         val day = app.repo.dayNow(date)
         val score = app.repo.scoreNow(date)
-        val text = resultsText(day, score, s, saved)
+        val text = resultsText(day, score, s, saved, runCatching { Trail.stats(context, date) }.getOrNull())
         val learned = day.learned.isNotBlank()
         val b = builder(context, date)
             .setContentTitle(text.title).setContentText(text.line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.full))
-            .setLargeIcon(picture(rankSprite(score.total)))
+            .setLargeIcon(picture(Sprite.TREE))
             .addAction(replyAction(context, date, if (learned) "Add more" else "What did you learn?"))
         fun wanted(p: ScorePart) = (s.weights[p] ?: p.defaultWeight) > 0
         if (waterMissing(day, s) && wanted(ScorePart.WATER)) {
@@ -163,7 +166,7 @@ object DayResults {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_moon).setColor(Pixel.Primary.toArgb())
+            .setSmallIcon(R.drawable.ic_stat_tree).setColor(Pixel.Primary.toArgb())
             .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_REMINDER).setTimeoutAfter(DAY_MS)
     }
@@ -181,15 +184,6 @@ object DayResults {
             Intent(context, DayResultsReceiver::class.java).setAction(action).putExtra(DayResultsReceiver.DATE, date.toString()),
             PendingIntent.FLAG_UPDATE_CURRENT or flag,
         )
-
-    private fun rankSprite(score: Int?) = when {
-        score == null -> Sprite.HOURGLASS
-        score >= 80 -> Sprite.CROWN
-        score >= 65 -> Sprite.SHIELD
-        score >= 50 -> Sprite.STAR
-        score >= 30 -> Sprite.CANDLE
-        else -> Sprite.MOON
-    }
 
     /** On a dark tile, because the light outlines of the sprites would be lost on a light notification. */
     private fun picture(sprite: Sprite): Bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).apply {
@@ -250,6 +244,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         DayResults.schedule(app)
+        WakeAlarm.restore(app, clockChanged = intent.action == Intent.ACTION_TIME_CHANGED)
         runCatching { Trackers.start(app) }
         finishLater(app, 9_000) {
             PlannerWidget.refresh(app)

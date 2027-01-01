@@ -1,7 +1,7 @@
 package com.tima.planer2027.ui.pixel
 
 /**
- * The hand-drawn icons: one family, each a lavender outline around a dark violet fill, with at most one pink detail.
+ * The hand-drawn icons: one family, each a pale outline around a dark fill, with at most one detail in the accent.
  * Free of Android classes, so tests can look at them.
  */
 internal object SpriteArt {
@@ -9,20 +9,20 @@ internal object SpriteArt {
     /** The darkest purple, for art that needs an outline. Tinting drops it. */
     const val INK = 0xFF0A0516.toInt()
 
-    private val PALETTE: Map<Char, Int> = mapOf(
-        'a' to 0x563078, // fill
-        'b' to 0xA45BCB, // quiet detail
-        'c' to 0xD3B2EA, // outline and detail
-        'p' to 0xD66AAE, // the rare accent
-    ).mapValues { it.value or (0xFF shl 24) }
+    /** a: fill, b: quiet detail, c: outline and detail, p: the rare accent, t: the trunk of the tree. */
+    private val PALETTES: Map<Look, Map<Char, Int>> = mapOf(
+        Look.MIDNIGHT to mapOf('a' to 0x563078, 'b' to 0xA45BCB, 'c' to 0xD3B2EA, 'p' to 0xD66AAE, 't' to 0xD3B2EA),
+        Look.FOREST to mapOf('a' to 0x2F6240, 'b' to 0x6DB873, 'c' to 0xC5E3BF, 'p' to 0xDDAA6B, 't' to 0xB07C4A),
+    ).mapValues { (_, colors) -> colors.mapValues { it.value or (0xFF shl 24) } }
 
     /** ARGB, 16 x 16, 0 for transparent. */
-    fun decode(s: Sprite): IntArray {
+    fun decode(s: Sprite, look: Look = Look.MIDNIGHT): IntArray {
+        val palette = PALETTES.getValue(look)
         val rows = ART.getValue(s).trim().lines().map { it.trim() }
         require(rows.size == SIZE && rows.all { it.length == SIZE }) { "$s is not 16 x 16: ${rows.map { it.length }}" }
         return IntArray(SIZE * SIZE) { i ->
             val c = rows[i / SIZE][i % SIZE]
-            if (c == '.') 0 else requireNotNull(PALETTE[c]) { "$s uses unknown colour $c" }
+            if (c == '.') 0 else requireNotNull(palette[c]) { "$s uses unknown colour $c" }
         }
     }
 
@@ -176,10 +176,10 @@ internal object SpriteArt {
             ..caaaaccaaaac..
             ..ccaaaccaaccc..
             ....ccccccc.....
-            .......cc.......
-            .......cc.......
-            .......cc.......
-            .....cccccc.....
+            .......tt.......
+            .......tt.......
+            .......tt.......
+            .....cttttc.....
             ................
         """,
         Sprite.POTION to """

@@ -5,4 +5,11 @@
         <item name="android:colorBackground">@color/night</item>
         <item name="android:colorAccent">#7136A1</item>
     </style>
+    <color name="forest_night">#07110B</color>
+    <!-- Only for the splash screen: the app draws everything else itself. -->
+    <style name="Theme.Planer.Forest">
+        <item name="android:windowBackground">@color/forest_night</item>
+        <item name="android:colorBackground">@color/forest_night</item>
+        <item name="android:colorAccent">#2E7546</item>
+    </style>
 </resources>

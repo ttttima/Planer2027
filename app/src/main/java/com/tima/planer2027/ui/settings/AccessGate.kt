@@ -196,7 +196,7 @@ private class AccessText(val title: String, val icon: Sprite, val reason: String
 private fun textOf(access: Access) = when (access) {
     Access.USAGE -> AccessText("Screen time", Sprite.EYE, "Reads how long the screen and each app were used, and from that guesses your sleep. In the list that opens, pick Planer 2027 and switch it on.")
     Access.STEPS -> AccessText("Steps", Sprite.BOOT, "Reads the step counter inside your phone.")
-    Access.LOCATION -> AccessText("Time outdoors", Sprite.TREE, "Works out from your location whether you are outside. Shows a small permanent notification while it runs.")
+    Access.LOCATION -> AccessText("Time outdoors", Sprite.TREE, "Tells walking and being outside from buildings and rides, by GPS signal, speed and steps. Shows a small permanent notification while it runs.")
     Access.BACKGROUND_LOCATION -> AccessText("Outdoors all the time", Sprite.MOON, "Keeps counting while the app is closed. Android only does that if you pick \"Allow all the time\" for location.")
     Access.HEALTH_CONNECT -> AccessText("Health Connect", Sprite.HEART, "Takes workouts, sleep, steps, distance, calories and water from your watch or other health apps.")
     Access.NOTIFICATIONS -> AccessText("Notifications", Sprite.BELL, "Brings your day results every evening, so you can answer what you learned.")
