@@ -83,7 +83,7 @@ enum class StatKind(val title: String, val atMost: Boolean = false, val hasTotal
 
     /** null for mood, which has no goal. */
     fun goal(g: Goals): Int? = when (this) {
-        SCORE -> HEROIC
+        SCORE -> GREAT
         SCREEN -> g.screenMin
         OUTDOOR -> g.outdoorMin
         WATER -> g.waterMl
@@ -111,7 +111,7 @@ enum class StatKind(val title: String, val atMost: Boolean = false, val hasTotal
         MOOD -> if (v == 0) "" else moodName(v)
     }
 
-    companion object { const val HEROIC = 80 }
+    companion object { const val GREAT = 80 }
 }
 
 private fun decimal(v: Double) = String.format(Locale.US, "%.1f", v).removeSuffix(".0")
@@ -148,7 +148,11 @@ data class Summary(
 data class Series(val kind: StatKind, val points: List<Point>, val goal: Int?, val axis: Axis, val summary: Summary?)
 data class AppTotal(val packageName: String, val label: String, val minutes: Int, val days: Int)
 enum class Topic { WORKOUT, WEEKDAY, SLEEP, OUTDOOR }
-data class Insight(val topic: Topic, val text: String)
+data class Insight(val topic: Topic, val text: String) {
+    /** The first sentence, and the small print after it. */
+    val finding get() = text.substringBefore(". ").removeSuffix(".") + "."
+    val detail get() = text.substringAfter(". ", "")
+}
 data class PeriodStats(
     val period: Period, val range: DateRange, val series: List<Series>, val apps: List<AppTotal>,
     val insights: List<Insight>, val insightYear: Int, val scoredDays: Int,
