@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -29,13 +32,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tima.planer2027.data.Habit
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.ui.pixel.ButtonKind
@@ -43,25 +49,54 @@ import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelDialog
 import com.tima.planer2027.ui.pixel.PixelIcon
+import com.tima.planer2027.ui.pixel.PixelPanel
 import com.tima.planer2027.ui.pixel.PixelStepper
 import com.tima.planer2027.ui.pixel.PixelTextField
+import com.tima.planer2027.ui.pixel.Round
+import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
 
-/** Icon, label with a line under it, and a stepper. */
+/** A group of the settings list: its name, and a card with its rows. */
 @Composable
-internal fun StepperRow(label: String, hint: String?, icon: Sprite?, value: String, onMove: (up: Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { PixelIcon(icon, null, size = 24.dp); Spacer(Modifier.width(8.dp)) }
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+internal fun SettingsGroup(title: String, icon: Sprite, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+    SectionHeader(title, Modifier.padding(horizontal = 4.dp), icon)
+    PixelPanel(Modifier.fillMaxWidth(), content = content)
+}
+
+/** What a group is about, above its rows. */
+@Composable
+internal fun GroupNote(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
+
+/** Icon, label with a line under it, and a stepper. Steppers are equally wide, so they line up from row to row. */
+@Composable
+internal fun StepperRow(label: String, hint: String?, icon: Sprite?, value: String, onMove: (up: Boolean) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val density = LocalDensity.current
+    // Two 48dp buttons and a value like "7h 45m".
+    val stepper = 104.dp + with(density) { 53.sp.toDp() }
+    val iconSpace = if (icon != null) 30.dp else 0.dp
+    // "Outdoors" is the longest word: where it would break, the stepper goes below.
+    val beside = maxWidth - stepper - iconSpace >= with(density) { MaterialTheme.typography.bodyLarge.fontSize.toDp() } * 4.45f
+    val text: @Composable (Modifier) -> Unit = { m ->
+        Row(m, verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { PixelIcon(icon, null, size = 20.dp); Spacer(Modifier.width(10.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+            }
         }
-        PixelStepper(value, { onMove(false) }, { onMove(true) }, label = label.lowercase())
+    }
+    val control: @Composable (Modifier) -> Unit = { m -> PixelStepper(value, { onMove(false) }, { onMove(true) }, m, label.lowercase()) }
+    if (beside) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        text(Modifier.weight(1f))
+        control(Modifier.width(stepper))
+    } else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        text(Modifier.fillMaxWidth())
+        control(Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-internal fun GoalSteppers(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
+internal fun GoalSteppers(settings: Settings, update: ((Settings) -> Settings) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     GoalStep.entries.forEach { g ->
         StepperRow(g.label, g.hint, g.icon, g.text(g.get(settings))) { up -> update { g.move(it, up) } }
     }
@@ -73,12 +108,22 @@ internal fun StatusText(text: String, color: Color = Pixel.TextSoft) =
     Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = color)
 
 @Composable
-internal fun Divider() = Box(Modifier.fillMaxWidth().height(Pixel.Unit).background(Pixel.Elevated))
+internal fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
+
+/** A quiet word about how something stands. [good] adds a tick and a fill. */
+@Composable
+internal fun StatusChip(text: String, good: Boolean = false) = Row(
+    Modifier.heightIn(min = 24.dp).background(if (good) Pixel.Elevated else Color.Transparent, Round.Small).border(1.dp, Pixel.Border, Round.Small).padding(horizontal = 8.dp, vertical = 3.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    if (good) PixelIcon(Sprite.CHECK, null, size = 12.dp, tint = Pixel.Pink)
+    Text(text, style = MaterialTheme.typography.labelMedium, color = if (good) Pixel.Text else Pixel.TextSoft)
+}
 
 /** Dialog content that scrolls, so its buttons stay on small screens and above the keyboard. */
 @Composable
 internal fun DialogBody(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), content = content)
+    Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), content = content)
 
 private const val MAX_NAME = 60
 
@@ -92,8 +137,8 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
     var archiving by rememberSaveable { mutableStateOf(false) }
     PixelDialog(if (archiving) "Archive habit" else if (habit == null) "New habit" else "Edit habit", onDismiss) {
         if (archiving) {
-            Text("\"${habit?.name}\" disappears from today on. Past days and their scores keep it.")
-            Spacer(Modifier.height(12.dp))
+            Text("\"${habit?.name}\" disappears from today on. Past days and their scores keep it.", color = Pixel.TextSoft)
+            Spacer(Modifier.height(16.dp))
             PixelButton("Archive", onArchive, Modifier.fillMaxWidth(), ButtonKind.DANGER)
             Spacer(Modifier.height(8.dp))
             PixelButton("Keep it", { archiving = false }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
@@ -102,31 +147,32 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
         DialogBody {
             PixelTextField(name, { name = it.take(MAX_NAME) }, "Name, like \"Read 10 pages\"", singleLine = true)
             Text("Icon", style = MaterialTheme.typography.labelLarge)
-            FlowRow {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Sprite.HABIT_ICONS.forEach { s ->
                     val on = s.name == icon
                     Box(
-                        Modifier.size(48.dp).background(if (on) Pixel.Elevated else Color.Transparent).border(Pixel.Unit, if (on) Pixel.Accent else Color.Transparent)
+                        Modifier.size(48.dp).clip(Round.Control).background(if (on) Pixel.Elevated else Color.Transparent).border(1.5.dp, if (on) Pixel.Light else Color.Transparent, Round.Control)
                             .selectable(on, role = Role.RadioButton) { icon = s.name },
                         Alignment.Center,
-                    ) { PixelIcon(s, s.name.lowercase(), size = 32.dp) }
+                    ) { PixelIcon(s, iconName(s), size = 24.dp) }
                 }
             }
-            Text("Days: ${daysText(days)}", style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Accent else Pixel.Text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Days: ${daysText(days)}", style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Pink else Pixel.Text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DAY_NAMES.forEachIndexed { i, day ->
                     val on = days shr i and 1 == 1
                     Box(
-                        Modifier.size(56.dp, 48.dp).background(if (on) Pixel.Primary else Pixel.Elevated).border(Pixel.Unit, Pixel.Border)
-                            .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) },
+                        Modifier.widthIn(min = 56.dp).height(48.dp).clip(Round.Control).background(if (on) Pixel.Primary else Pixel.Input)
+                            .border(1.dp, if (on) Pixel.Royal else Pixel.Border, Round.Control)
+                            .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) }.padding(horizontal = 8.dp),
                         Alignment.Center,
-                    ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Ink else Pixel.Text, maxLines = 1) }
+                    ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Text else Pixel.TextSoft, maxLines = 1) }
                 }
             }
             if (habit != null && days != habit.daysMask) Text("The new days also apply to past days.", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
             if (habit != null) PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER, Sprite.TRASH)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         PixelButton("Save", { onSave(name.trim(), icon, days) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && days != 0)
         Spacer(Modifier.height(8.dp))
         PixelButton("Cancel", onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)

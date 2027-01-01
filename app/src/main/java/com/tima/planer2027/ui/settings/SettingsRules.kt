@@ -59,6 +59,23 @@ fun daysText(mask: Int): String = when (mask and 127) {
 
 fun clockText(hour: Int, minute: Int): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
 
+/** What a habit icon shows, for screen readers. The stored names are older than the pictures. */
+fun iconName(s: Sprite): String = when (s) {
+    Sprite.SWORD -> "dumbbell"
+    Sprite.BOOK -> "notebook"
+    Sprite.POTION -> "water drop"
+    Sprite.BOOT -> "running shoe"
+    Sprite.QUILL -> "pencil"
+    Sprite.SHIELD -> "badge"
+    Sprite.CROWN -> "trophy"
+    Sprite.KEY -> "download"
+    Sprite.CANDLE -> "light bulb"
+    Sprite.RAVEN -> "bird"
+    Sprite.GEM -> "sparkle"
+    Sprite.SKULL -> "flag"
+    else -> s.name.lowercase()
+}
+
 /** [name] and [icon] of habits offered at the start. */
 data class StarterHabit(val name: String, val icon: Sprite)
 val STARTER_HABITS = listOf(
