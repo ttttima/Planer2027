@@ -102,21 +102,21 @@ fun YearScreen(nav: Nav) {
 private fun YearCover(today: LocalDate) {
     val begun = daysBegun(today)
     val fraction = begun / YEAR_START.lengthOfYear().toFloat()
-    PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Violet) {
+    PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Primary) {
         Box(Modifier.fillMaxWidth().height(168.dp)) {
-            PixelScene(Scene.CASTLE, Modifier.fillMaxSize())
+            PixelScene(Scene.HORIZON, Modifier.fillMaxSize())
             Text(
-                "$PLAN_YEAR", Modifier.align(Alignment.BottomStart).background(Pixel.Void.copy(alpha = 0.75f)).padding(horizontal = 12.dp).semantics { heading() },
+                "$PLAN_YEAR", Modifier.align(Alignment.BottomStart).background(Pixel.Ink.copy(alpha = 0.75f)).padding(horizontal = 12.dp).semantics { heading() },
                 style = MaterialTheme.typography.displayLarge,
             )
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
             Text(yearProgressText(today), Modifier.weight(1f))
-            Text("${(fraction * 100).toInt()}%", color = Pixel.Gold, style = MaterialTheme.typography.titleSmall)
+            Text("${(fraction * 100).toInt()}%", color = Pixel.Accent, style = MaterialTheme.typography.titleSmall)
         }
         Spacer(Modifier.height(4.dp))
-        PixelBar(fraction, color = Pixel.Gold)
+        PixelBar(fraction, color = Pixel.Accent)
     }
 }
 
@@ -129,7 +129,7 @@ private fun YearSummary(view: YearOverview, nav: Nav) {
         )
         PropertyRow(
             Sprite.CROWN, "Best day", view.best?.second?.toString() ?: "--", hint = view.best?.let { shortDate(it.first) } ?: "No scored day yet",
-            valueColor = if (view.best == null) Pixel.Moon else Pixel.Gold, onClick = view.best?.let { { nav.open(Dest.Day(it.first)) } },
+            valueColor = if (view.best == null) Pixel.Text else Pixel.Accent, onClick = view.best?.let { { nav.open(Dest.Day(it.first)) } },
         )
         PropertyRow(Sprite.FLAME, "Current streak", counted(view.streaks.current, "day"), hint = "Days in a row with $STREAK_SCORE or more")
         PropertyRow(Sprite.STAR, "Longest streak", counted(view.streaks.longest, "day"))
@@ -145,7 +145,7 @@ private fun YearInPixels(view: YearOverview, today: LocalDate, nav: Nav) {
         SectionHeader("Year in pixels", icon = Sprite.GEM)
         Heatmap(view, today, selected, { picked = it.toEpochDay() }, { nav.open(Dest.Month(it)) })
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected == null) Text("Tap a pixel to see its day.", color = Pixel.Mist)
+            if (selected == null) Text("Tap a pixel to see its day.", color = Pixel.TextSoft)
             else {
                 val score = view.scores[selected]
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
@@ -157,7 +157,7 @@ private fun YearInPixels(view: YearOverview, today: LocalDate, nav: Nav) {
                             selected == today -> "No score yet"
                             else -> "No score"
                         },
-                        color = Pixel.Mist,
+                        color = Pixel.TextSoft,
                     )
                 }
                 PixelButton("Open day", { nav.open(Dest.Day(selected)) }, kind = ButtonKind.SECONDARY)
@@ -167,7 +167,7 @@ private fun YearInPixels(view: YearOverview, today: LocalDate, nav: Nav) {
             listOf(80, 65, 50, 30).forEach { Swatch(Pixel.score(it), "$it+") }
             Swatch(Pixel.score(0), "under 30")
             Swatch(Pixel.score(null), "no score")
-            Swatch(Pixel.Night, "to come")
+            Swatch(Pixel.Background, "to come")
         }
     }
 }
@@ -181,7 +181,7 @@ private fun Heatmap(view: YearOverview, today: LocalDate, selected: LocalDate?, 
     val pick by rememberUpdatedState(onPick)
     Row(Modifier.fillMaxWidth().height(rowHeight * 12)) {
         Column(Modifier.width(labelWidth).clearAndSetSemantics { }) {
-            (1..12).forEach { Box(Modifier.height(rowHeight), Alignment.CenterStart) { Text(monthName(it).take(3), style = MaterialTheme.typography.labelSmall, color = Pixel.Mist, maxLines = 1, softWrap = false) } }
+            (1..12).forEach { Box(Modifier.height(rowHeight), Alignment.CenterStart) { Text(monthName(it).take(3), style = MaterialTheme.typography.labelSmall, color = Pixel.TextSoft, maxLines = 1, softWrap = false) } }
         }
         Box(Modifier.weight(1f)) {
             Canvas(
@@ -197,8 +197,8 @@ private fun Heatmap(view: YearOverview, today: LocalDate, selected: LocalDate?, 
                 var day = YEAR_START
                 while (day <= YEAR_END) {
                     val at = Offset((day.dayOfMonth - 1) * w, (day.monthValue - 1) * h)
-                    if (day == selected) drawRect(Pixel.Moon, at - Offset(gap, gap), Size(w + gap, h + gap))
-                    drawRect(if (day > today) Pixel.Night else Pixel.score(view.scores[day]), at + Offset(gap / 2, gap / 2), Size(w - gap * 1.5f, h - gap * 1.5f))
+                    if (day == selected) drawRect(Pixel.Text, at - Offset(gap, gap), Size(w + gap, h + gap))
+                    drawRect(if (day > today) Pixel.Background else Pixel.score(view.scores[day]), at + Offset(gap / 2, gap / 2), Size(w - gap * 1.5f, h - gap * 1.5f))
                     day = day.plusDays(1)
                 }
             }
@@ -218,15 +218,15 @@ private fun Heatmap(view: YearOverview, today: LocalDate, selected: LocalDate?, 
 @Composable
 private fun MonthCardView(card: MonthCard, goals: List<Goal>, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
     // Every line is exactly one line high, so neighbours are equally tall.
-    PixelPanel(modifier, accent = if (current) Pixel.Gold else Pixel.Edge, onClick = onClick) {
+    PixelPanel(modifier, accent = if (current) Pixel.Accent else Pixel.Border, onClick = onClick) {
         PixelScene(Scene.month(card.month), Modifier.fillMaxWidth().height(72.dp))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(monthName(card.month), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (current) Text("Now", style = MaterialTheme.typography.labelSmall, color = Pixel.Gold, maxLines = 1)
+            if (current) Text("Now", style = MaterialTheme.typography.labelSmall, color = Pixel.Accent, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Average", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Pixel.Mist, maxLines = 1)
+            Text("Average", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, maxLines = 1)
             Text(
                 card.average?.toString() ?: "--", Modifier.background(Pixel.score(card.average)).padding(horizontal = 6.dp),
                 style = MaterialTheme.typography.labelLarge, color = onScore(card.average), maxLines = 1,
@@ -236,6 +236,6 @@ private fun MonthCardView(card: MonthCard, goals: List<Goal>, current: Boolean, 
         listOf(
             "${counted(card.scored, "day")} scored",
             if (goals.isEmpty()) "No goals" else "${goals.count { it.done }}/${goals.size} goals done",
-        ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

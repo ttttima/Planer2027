@@ -265,7 +265,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
             Scene.JANUARY -> january(); Scene.FEBRUARY -> february(); Scene.MARCH -> march(); Scene.APRIL -> april()
             Scene.MAY -> may(); Scene.JUNE -> june(); Scene.JULY -> july(); Scene.AUGUST -> august()
             Scene.SEPTEMBER -> september(); Scene.OCTOBER -> october(); Scene.NOVEMBER -> november(); Scene.DECEMBER -> december()
-            Scene.CASTLE -> castle(); Scene.MIDNIGHT -> midnight()
+            Scene.HORIZON -> castle(); Scene.MIDNIGHT -> midnight()
         }
         return px
     }

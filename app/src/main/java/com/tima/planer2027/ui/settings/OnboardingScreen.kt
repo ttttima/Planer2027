@@ -61,7 +61,7 @@ fun OnboardingScreen() {
         // Every page starts at its top.
         key(page) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                PixelScene(Scene.CASTLE, Modifier.fillMaxWidth().height(if (page == 0) 200.dp else 96.dp))
+                PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(if (page == 0) 200.dp else 96.dp))
                 when (page) {
                     0 -> Welcome()
                     1 -> {
@@ -70,9 +70,9 @@ fun OnboardingScreen() {
                     }
                     2 -> {
                         Title("Let it watch", "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.")
-                        gate.error?.let { StatusText(it, Pixel.Blood) }
+                        gate.error?.let { StatusText(it, Pixel.Danger) }
                         ACCESS_ORDER.filter(gate::supported).forEach { a ->
-                            key(a) { PixelPanel(Modifier.fillMaxWidth(), if (gate.has(a)) Pixel.Violet else Pixel.Edge) { AccessRow(gate, a) } }
+                            key(a) { PixelPanel(Modifier.fillMaxWidth(), if (gate.has(a)) Pixel.Primary else Pixel.Border) { AccessRow(gate, a) } }
                         }
                     }
                     else -> {
@@ -118,7 +118,7 @@ private fun finish(app: PlanerApp, habits: List<StarterHabit>) = app.scope.launc
 @Composable
 private fun Title(title: String, text: String) {
     Text(title, style = MaterialTheme.typography.headlineMedium)
-    Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.Mist)
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft)
 }
 
 @Composable
@@ -128,5 +128,5 @@ private fun Welcome() {
         "Twelve months lie ahead. Plan your days, let the phone keep watch, and face your score from 0 to 100 every night.",
         Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
     )
-    Text("Everything stays on this phone.", Modifier.fillMaxWidth(), color = Pixel.Mist, textAlign = TextAlign.Center)
+    Text("Everything stays on this phone.", Modifier.fillMaxWidth(), color = Pixel.TextSoft, textAlign = TextAlign.Center)
 }

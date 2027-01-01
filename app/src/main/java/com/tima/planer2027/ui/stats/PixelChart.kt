@@ -32,7 +32,7 @@ fun PixelChart(period: Period, series: Series, color: Color, selected: Int?, onS
     val kind = series.kind
     val points = series.points
     val measurer = rememberTextMeasurer(cacheSize = 64)
-    val style = MaterialTheme.typography.labelSmall.copy(color = Pixel.Mist)
+    val style = MaterialTheme.typography.labelSmall.copy(color = Pixel.TextSoft)
     val density = LocalDensity.current
     val lines = series.axis.lines
     val yLabels = remember(series, style, density) { lines.map { measurer.measure(kind.axisText(it), style, softWrap = false) } }
@@ -57,9 +57,9 @@ fun PixelChart(period: Period, series: Series, color: Color, selected: Int?, onS
         val slot = (size.width - left) / points.size
         fun y(v: Double) = snap(bottom - ((v / series.axis.top).coerceIn(0.0, 1.0) * (bottom - top)).toFloat(), bottom, u)
 
-        if (selected != null && selected in points.indices) drawRect(Pixel.Stone, Offset(left + selected * slot, top), Size(slot, bottom - top))
+        if (selected != null && selected in points.indices) drawRect(Pixel.Elevated, Offset(left + selected * slot, top), Size(slot, bottom - top))
         lines.forEachIndexed { i, v ->
-            drawRect(Pixel.Edge.copy(alpha = if (v == 0) 1f else 0.5f), Offset(left, y(v.toDouble())), Size(size.width - left, if (v == 0) u else u / 2))
+            drawRect(Pixel.Border.copy(alpha = if (v == 0) 1f else 0.5f), Offset(left, y(v.toDouble())), Size(size.width - left, if (v == 0) u else u / 2))
             drawText(yLabels[i], topLeft = Offset(left - 3 * u - yLabels[i].size.width, y(v.toDouble()) - yLabels[i].size.height / 2))
         }
 
@@ -83,8 +83,8 @@ fun PixelChart(period: Period, series: Series, color: Color, selected: Int?, onS
             var x = left
             while (x < size.width) {
                 val w = minOf(4 * u, size.width - x)
-                drawRect(Pixel.Void, Offset(x, at - u), Size(w, 3 * u))
-                drawRect(Pixel.Moon, Offset(x, at), Size(w, u))
+                drawRect(Pixel.Ink, Offset(x, at - u), Size(w, 3 * u))
+                drawRect(Pixel.Text, Offset(x, at), Size(w, u))
                 x += 7 * u
             }
         }
@@ -104,5 +104,5 @@ private fun snap(y: Float, base: Float, u: Float) = base - ((base - y) / u).roun
 /** Hollow while the day is still running. */
 private fun DrawScope.block(at: Offset, size: Size, color: Color, hollow: Boolean, u: Float) {
     drawRect(color, at, size)
-    if (hollow && size.width > 2 * u && size.height > 2 * u) drawRect(Pixel.Crypt, at + Offset(u, u), Size(size.width - 2 * u, size.height - 2 * u))
+    if (hollow && size.width > 2 * u && size.height > 2 * u) drawRect(Pixel.Card, at + Offset(u, u), Size(size.width - 2 * u, size.height - 2 * u))
 }

@@ -44,7 +44,7 @@ internal fun DialogButton(text: String, kind: ButtonKind = ButtonKind.SECONDARY,
 
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) =
-    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** Types in or corrects one number of the day. */
 @Composable
@@ -84,7 +84,7 @@ internal fun MetricDialog(metric: Metric, day: DayData, onDismiss: () -> Unit) {
         val empty = if (metric.isDuration) hours.isBlank() && minutes.isBlank() else amount.isBlank()
         if (typed == null && !empty) Text(
             if (metric.isDuration) "A day has only 24 hours." else if (metric == Metric.DISTANCE_M) "Enter a number up to ${numberText(metric.maxValue / 1000)}." else "Enter a number up to ${numberText(metric.maxValue)}.",
-            style = MaterialTheme.typography.bodySmall, color = Pixel.Blood,
+            style = MaterialTheme.typography.bodySmall, color = Pixel.Danger,
         )
         if (metric == Metric.WATER_ML) {
             val room = metric.maxValue - (value ?: 0)

@@ -102,7 +102,7 @@ fun StatsScreen(nav: Nav) {
             if (blank.isNotEmpty()) item("blank") {
                 PixelPanel(Modifier.fillMaxWidth()) {
                     Text("Nothing recorded here", style = MaterialTheme.typography.titleSmall)
-                    Text(blank.joinToString { it.kind.title }, style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist)
+                    Text(blank.joinToString { it.kind.title }, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
                 }
             }
             if (s.apps.isNotEmpty()) item("apps") { AppsPanel(s.apps) }
@@ -136,8 +136,8 @@ private val StatKind.icon get() = when (this) {
     StatKind.WORKOUT -> Sprite.SWORD; StatKind.STEPS -> Sprite.BOOT; StatKind.SLEEP -> Sprite.BED; StatKind.MOOD -> Sprite.HEART
 }
 private val StatKind.color: Color get() = when (this) {
-    StatKind.SCORE, StatKind.MOOD -> Pixel.Lilac; StatKind.SCREEN -> Pixel.Ember; StatKind.OUTDOOR -> Pixel.Poison; StatKind.WATER -> Pixel.Mana
-    StatKind.WORKOUT -> Pixel.Blood; StatKind.STEPS -> Pixel.Gold; StatKind.SLEEP -> Pixel.Violet
+    StatKind.SCORE, StatKind.MOOD -> Pixel.Light; StatKind.SCREEN -> Pixel.Warm; StatKind.OUTDOOR -> Pixel.Pink; StatKind.WATER -> Pixel.Royal
+    StatKind.WORKOUT -> Pixel.Danger; StatKind.STEPS -> Pixel.Accent; StatKind.SLEEP -> Pixel.Primary
 }
 
 @Composable
@@ -150,9 +150,9 @@ private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen
         SectionHeader(kind.title, Modifier.semantics { heading() }, kind.icon)
         if (goalText != null) {
             val rule = when { kind == StatKind.SCORE -> "$goalText, a heroic day"; kind.atMost -> "goal, $goalText or less"; else -> "goal, $goalText" }
-            Text("Dashed line: $rule", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+            Text("Dashed line: $rule", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         }
-        if (period == Period.YEAR) Text("Each mark is an average day of that month", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+        if (period == Period.YEAR) Text("Each mark is an average day of that month", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         Spacer(Modifier.height(8.dp))
         PixelChart(period, series, kind.color, selected, { selected = it })
         PointDetail(period, series, selected, { selected = it }, onOpen)
@@ -177,7 +177,7 @@ private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen
             }
             Text(
                 change?.text ?: "Nothing recorded the ${period.label.lowercase()} before to compare with",
-                style = MaterialTheme.typography.bodyMedium, color = if (change == null) Pixel.Mist else Pixel.Moon,
+                style = MaterialTheme.typography.bodyMedium, color = if (change == null) Pixel.TextSoft else Pixel.Text,
             )
         }
         val note = when {
@@ -185,7 +185,7 @@ private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen
             sum.todayLeftOut -> "Today is still running, so these figures leave it out."
             else -> null
         }
-        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
 }
 
@@ -206,10 +206,10 @@ private fun PointDetail(period: Period, series: Series, selected: Int?, onSelect
                 .semantics { liveRegion = LiveRegionMode.Polite },
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
-            if (point == null) Text("Tap a bar for its value", style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist, textAlign = TextAlign.Center)
+            if (point == null) Text("Tap a bar for its value", style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
             else {
                 Text("${pointName(period, point)}: ${pointValue(period, series.kind, point)}", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                if (opens) Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Gold)
+                if (opens) Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Accent)
             }
         }
         PixelIconButton(Sprite.RIGHT, "Next bar", { onSelect(if (index == null) newest else index + 1) }, enabled = index == null || index < last)
@@ -218,9 +218,9 @@ private fun PointDetail(period: Period, series: Series, selected: Int?, onSelect
 
 @Composable
 private fun Figure(label: String, value: String, detail: String?, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
-    Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
+    Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
     Text(value, style = MaterialTheme.typography.titleMedium)
-    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
@@ -235,8 +235,8 @@ private fun AppsPanel(apps: List<AppTotal>) = PixelPanel(Modifier.fillMaxWidth()
                 Spacer(Modifier.width(12.dp))
                 Text(minutesText(a.minutes), style = MaterialTheme.typography.titleSmall)
             }
-            PixelBar(a.minutes.toFloat() / most, color = Pixel.Ember)
-            Text("on ${daysText(a.days)}", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+            PixelBar(a.minutes.toFloat() / most, color = Pixel.Warm)
+            Text("on ${daysText(a.days)}", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         }
     }
 }
@@ -244,7 +244,7 @@ private fun AppsPanel(apps: List<AppTotal>) = PixelPanel(Modifier.fillMaxWidth()
 @Composable
 private fun InsightsPanel(s: PeriodStats) = PixelPanel(Modifier.fillMaxWidth()) {
     SectionHeader("Insights", Modifier.semantics { heading() }, Sprite.RAVEN)
-    Text("From all finished days of ${s.insightYear}", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+    Text("From all finished days of ${s.insightYear}", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     Spacer(Modifier.height(8.dp))
     if (s.insights.isEmpty()) {
         Text(
@@ -260,7 +260,7 @@ private fun InsightsPanel(s: PeriodStats) = PixelPanel(Modifier.fillMaxWidth()) 
             Text(i.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
     }
-    Text("Averages only: they do not show what caused what.", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+    Text("Averages only: they do not show what caused what.", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
@@ -271,7 +271,7 @@ private fun EmptyPeriod(period: Period, isNow: Boolean) = PixelPanel(Modifier.fi
         Text("The pages are blank", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
             if (isNow) "Charts appear as soon as something is tracked or entered this ${period.label.lowercase()}." else "Nothing was recorded in this ${period.label.lowercase()}.",
-            style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center,
         )
     }
 }

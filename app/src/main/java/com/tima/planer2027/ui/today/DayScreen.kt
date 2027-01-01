@@ -44,7 +44,7 @@ fun DayScreen(date: LocalDate, nav: Nav) {
             Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
                 Column {
                     Text(dateText(day), style = MaterialTheme.typography.headlineLarge)
-                    Text("${relativeDay(day, today)}. ${yearProgress(day).first}.", color = Pixel.Lilac)
+                    Text("${relativeDay(day, today)}. ${yearProgress(day).first}.", color = Pixel.Light)
                 }
                 key(day) { DayPage(day, today, nav) }
             }

@@ -81,7 +81,7 @@ internal fun DayPage(date: LocalDate, today: LocalDate, nav: Nav, questDraft: Mu
 private fun ScoreBlock(day: DayData, settings: Settings, isToday: Boolean, onResults: () -> Unit) {
     val score = remember(day, settings) { Scoring.score(day, settings.goals, settings.weights) }
     var open by rememberSaveable { mutableStateOf(false) }
-    PixelPanel(Modifier.fillMaxWidth(), accent = if (score.total == null) Pixel.Edge else Pixel.score(score.total), onClick = { open = !open }) {
+    PixelPanel(Modifier.fillMaxWidth(), accent = if (score.total == null) Pixel.Border else Pixel.score(score.total), onClick = { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ScoreEmblem(score.total)
             Spacer(Modifier.width(12.dp))
@@ -91,7 +91,7 @@ private fun ScoreBlock(day: DayData, settings: Settings, isToday: Boolean, onRes
                 else if (isToday) Hint("The day is not over. Every deed still counts.")
                 else Hint(rankLine(Scoring.rank(score.total).first, day.date))
                 Spacer(Modifier.height(4.dp))
-                Text(if (open) "Hide breakdown" else "Show breakdown", style = MaterialTheme.typography.labelLarge, color = Pixel.Lilac)
+                Text(if (open) "Hide breakdown" else "Show breakdown", style = MaterialTheme.typography.labelLarge, color = Pixel.Light)
             }
         }
         if (open) {

@@ -53,13 +53,13 @@ internal fun briefOf(day: DayData, score: Int?, s: Settings, workoutDone: Boolea
         day.date, score,
         // Most wanted first: small widgets show only the first ones.
         listOf(
-            stat(Sprite.POTION, "Water", Metric.WATER_ML, g.waterMl, Pixel.Mana.toArgb(), ::litresText),
+            stat(Sprite.POTION, "Water", Metric.WATER_ML, g.waterMl, Pixel.Royal.toArgb(), ::litresText),
             // Here a full bar is a used up limit.
-            stat(Sprite.EYE, "Screen", Metric.SCREEN_MIN, g.screenMin, (if (screen != null && screen > g.screenMin) Pixel.Blood else Pixel.Lilac).toArgb(), ::minutesText),
-            stat(Sprite.TREE, "Outdoors", Metric.OUTDOOR_MIN, g.outdoorMin, Pixel.Poison.toArgb(), ::minutesText),
-            stat(Sprite.BOOT, "Steps", Metric.STEPS, g.steps, Pixel.Gold.toArgb(), ::numberText),
-            stat(Sprite.BED, "Sleep", Metric.SLEEP_MIN, g.sleepMin, Pixel.Violet.toArgb(), ::minutesText),
-            stat(Sprite.SWORD, "Workout", Metric.WORKOUT_MIN, g.workoutMin, Pixel.Ember.toArgb(), ::minutesText),
+            stat(Sprite.EYE, "Screen", Metric.SCREEN_MIN, g.screenMin, (if (screen != null && screen > g.screenMin) Pixel.Danger else Pixel.Light).toArgb(), ::minutesText),
+            stat(Sprite.TREE, "Outdoors", Metric.OUTDOOR_MIN, g.outdoorMin, Pixel.Pink.toArgb(), ::minutesText),
+            stat(Sprite.BOOT, "Steps", Metric.STEPS, g.steps, Pixel.Accent.toArgb(), ::numberText),
+            stat(Sprite.BED, "Sleep", Metric.SLEEP_MIN, g.sleepMin, Pixel.Primary.toArgb(), ::minutesText),
+            stat(Sprite.SWORD, "Workout", Metric.WORKOUT_MIN, g.workoutMin, Pixel.Warm.toArgb(), ::minutesText),
         ),
         day.tasks.filter { !it.done }.map { it.title.replace('\n', ' ').trim() }, day.tasks.isNotEmpty(),
         day.habits.count { it.done }, day.habits.size, s.cupMl, workoutDone, askLearned,
@@ -109,9 +109,9 @@ internal fun layoutBrief(b: Brief, form: Form, w: Float, h: Float, fontScale: Fl
 
 private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure: Measure) {
     val ops = mutableListOf<Op>()
-    private val moon = Pixel.Moon.toArgb()
-    private val mist = Pixel.Mist.toArgb()
-    private val void = Pixel.Void.toArgb()
+    private val moon = Pixel.Text.toArgb()
+    private val mist = Pixel.TextSoft.toArgb()
+    private val void = Pixel.Ink.toArgb()
     private val minRow = maxOf(18f, 17f * fs)
     private var row = minRow
 
@@ -129,7 +129,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure
             Form.LARGE -> large(b, bottom)
         }
         if (ask) {
-            notched(0f, h - strip, w, strip, Pixel.Gold.toArgb())
+            notched(0f, h - strip, w, strip, Pixel.Accent.toArgb())
             icon(Sprite.QUILL, 4f, h - strip, strip)
             text(if (w < 160 && fs > 1.1f) "Learned today?" else if (w < 200) "What did you learn?" else "What did you learn today?", 24f, h - strip, w - 28, strip, 13f * fs, 600, void)
         }
@@ -138,7 +138,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure
     private fun outside(b: Brief) {
         val title = minOf(30f, h * 0.35f)
         val top = ((h - title * 1.3f - 20 * fs) / 2).coerceAtLeast(0f)
-        text(b.outsideTitle, 0f, top, w, title * 1.3f, title, 400, Pixel.Gold.toArgb(), gothic = title >= 22, center = true)
+        text(b.outsideTitle, 0f, top, w, title * 1.3f, title, 400, Pixel.Accent.toArgb(), gothic = title >= 22, center = true)
         text(b.outsideText, 0f, top + title * 1.3f, w, 20 * fs, 13 * fs, 400, mist, center = true)
     }
 
@@ -168,7 +168,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure
         badge(b.score, 0f, top + head + 2, left, minOf(badge, bottom - head - 2))
         if (named) text(b.rank, 0f, top + head + badge + 4, left, name, 14f * fs, 600, moon, center = true)
         if (dayLine) text("Day ${b.date.dayOfYear} of 365", 0f, top + head + badge + 4 + name, left, head, 12f * fs, 400, mist, center = true)
-        fill(left + 5, 0f, 2f, bottom, Pixel.Stone.toArgb())
+        fill(left + 5, 0f, 2f, bottom, Pixel.Elevated.toArgb())
         val x = left + 13
         val cols = ((w - x) / (72 * fs)).toInt().coerceIn(1, 3)
         spread((b.stats.size + cols - 1) / cols + 2, bottom)
@@ -194,7 +194,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure
             val x = i % 3 * (cw + 4)
             val y = top + i / 3 * (cell + 4)
             if (y + cell > bottom + 0.5f) return@forEachIndexed
-            notched(x, y, cw, cell, Pixel.Crypt.toArgb())
+            notched(x, y, cw, cell, Pixel.Card.toArgb())
             val inner = (cell - 8 - 30 * fs) / 2
             icon(s.icon, x + 4, y + inner, 16 * fs)
             text(s.value, x + 24, y + inner, cw - 28, 16 * fs, 15f * fs, 600, if (s.value == "--") mist else moon)
@@ -242,7 +242,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val measure
     }
 
     private fun bar(fraction: Float?, x: Float, y: Float, bw: Float, bh: Float, color: Int) {
-        fill(x, y, bw, bh, Pixel.Stone.toArgb())
+        fill(x, y, bw, bh, Pixel.Elevated.toArgb())
         if (fraction != null && fraction > 0) fill(x, y, maxOf(2f, bw * fraction), bh, color)
     }
 

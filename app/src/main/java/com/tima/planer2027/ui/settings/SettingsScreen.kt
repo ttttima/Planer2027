@@ -88,7 +88,7 @@ private fun ScorePanel(settings: Settings, update: ((Settings) -> Settings) -> U
     val defaults = remember { Settings().weights }
     val share = shares(settings.weights)
     SectionHeader("Day score", icon = Sprite.SWORD)
-    Text("How much each part weighs in your 0-100 score. Parts without data that day are left out.", color = Pixel.Mist)
+    Text("How much each part weighs in your 0-100 score. Parts without data that day are left out.", color = Pixel.TextSoft)
     ScorePart.entries.forEach { p ->
         val weight = settings.weights[p] ?: p.defaultWeight
         StepperRow(p.label, "${share.getValue(p)}% of the score", null, weight.toString()) { up ->
@@ -98,7 +98,7 @@ private fun ScorePanel(settings: Settings, update: ((Settings) -> Settings) -> U
     }
     Spacer(Modifier.height(12.dp))
     if (share.values.sum() == 0) {
-        StatusText("Every part is at 0, so no day gets a score.", Pixel.Gold)
+        StatusText("Every part is at 0, so no day gets a score.", Pixel.Accent)
         Spacer(Modifier.height(8.dp))
     }
     PixelButton("Reset weights", { update { it.copy(weights = defaults) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = settings.weights != defaults)
@@ -155,7 +155,7 @@ private fun ResultsPanel(settings: Settings, gate: AccessGate) = PixelPanel(Modi
             },
             Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !sending && gate.status != null,
         )
-        outcome?.let { (ok, text) -> StatusText(text, if (ok) Pixel.Poison else Pixel.Gold) }
+        outcome?.let { (ok, text) -> StatusText(text, if (ok) Pixel.Pink else Pixel.Accent) }
     }
 }
 
@@ -193,9 +193,9 @@ private fun TrackersPanel(settings: Settings, gate: AccessGate) = PixelPanel(Mod
             { on -> if (on && !gate.has(Access.HEALTH_CONNECT)) gate.request(Access.HEALTH_CONNECT) else change { it.copy(useHealthConnect = on) } },
         )
         AccessRow(gate, Access.HEALTH_CONNECT)
-        gate.error?.let { StatusText(it, Pixel.Blood) }
+        gate.error?.let { StatusText(it, Pixel.Danger) }
         Divider()
-        Text("What you type in always wins over what is tracked. To take an access back, use app info.", color = Pixel.Mist)
+        Text("What you type in always wins over what is tracked. To take an access back, use app info.", color = Pixel.TextSoft)
         PixelButton("Open app info", gate::openAppInfo, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
 }
@@ -208,7 +208,7 @@ private fun HabitsPanel() = PixelPanel(Modifier.fillMaxWidth()) {
     /** -1: closed, 0: new, otherwise the habit's id. */
     var editing by rememberSaveable { mutableStateOf(-1L) }
     SectionHeader("Habits", icon = Sprite.FLAME)
-    if (habits?.isEmpty() == true) Text("No habits yet. Add one and it appears on every day it is due.", color = Pixel.Mist)
+    if (habits?.isEmpty() == true) Text("No habits yet. Add one and it appears on every day it is due.", color = Pixel.TextSoft)
     habits.orEmpty().forEach { h ->
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = "Edit", role = Role.Button) { editing = h.id },
@@ -218,7 +218,7 @@ private fun HabitsPanel() = PixelPanel(Modifier.fillMaxWidth()) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Text(h.name, style = MaterialTheme.typography.bodyLarge)
-                Text(daysText(h.daysMask), style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+                Text(daysText(h.daysMask), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
             }
             Spacer(Modifier.width(8.dp))
             PixelIcon(Sprite.EDIT, null, size = 24.dp)
@@ -252,14 +252,14 @@ private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
 
     SectionHeader("Backup", icon = Sprite.KEY)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Saves every day, quest, habit, goal and setting in one file. It is not encrypted, so keep it somewhere safe.", color = Pixel.Mist)
+        Text("Saves every day, quest, habit, goal and setting in one file. It is not encrypted, so keep it somewhere safe.", color = Pixel.TextSoft)
         PixelButton("Export to a file", { pick { save.launch("planer-2027-backup-${LocalDate.now()}.json") } }, Modifier.fillMaxWidth(), enabled = idle)
         // Many file apps do not know the type of a .json file, so every file can be picked and is checked instead.
         PixelButton("Import from a file", { pick { open.launch(arrayOf("*/*")) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = idle)
         when (val s = state) {
             is BackupState.Working -> StatusText(s.text)
-            is BackupState.Done -> StatusText(s.text, Pixel.Poison)
-            is BackupState.Failed -> StatusText(s.text, Pixel.Blood)
+            is BackupState.Done -> StatusText(s.text, Pixel.Pink)
+            is BackupState.Failed -> StatusText(s.text, Pixel.Danger)
             BackupState.Idle, is BackupState.Confirm -> Unit
         }
     }
@@ -268,7 +268,7 @@ private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
             DialogBody {
                 Text(if (file.created == null) "The backup holds:" else "The backup from ${file.created.atZone(ZoneId.systemDefault()).toLocalDate()} holds:")
                 Text("Days with data: ${file.days}\nQuests: ${file.quests}\nHabits: ${file.habits}\nGoals: ${file.goals}")
-                Text("Everything in the planner now, settings included, is replaced. This cannot be undone.", color = Pixel.Gold)
+                Text("Everything in the planner now, settings included, is replaced. This cannot be undone.", color = Pixel.Accent)
             }
             Spacer(Modifier.height(12.dp))
             PixelButton("Replace my data", { BackupJob.restore(app) }, Modifier.fillMaxWidth(), ButtonKind.DANGER)
@@ -284,8 +284,8 @@ private fun AboutPanel() = PixelPanel(Modifier.fillMaxWidth()) {
     SectionHeader("About", icon = Sprite.CASTLE)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Planer 2027, version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-        Text("Everything stays on this phone. The app goes online only to look for and download its own updates.", color = Pixel.Mist)
-        Text("Fonts: Jersey 15 and Jacquard 24, under the SIL Open Font License 1.1.", color = Pixel.Mist)
+        Text("Everything stays on this phone. The app goes online only to look for and download its own updates.", color = Pixel.TextSoft)
+        Text("Fonts: Jersey 15 and Jacquard 24, under the SIL Open Font License 1.1.", color = Pixel.TextSoft)
         PixelButton("Font licences", { licence = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
     if (licence) PixelDialog("Font licences", { licence = false }) {

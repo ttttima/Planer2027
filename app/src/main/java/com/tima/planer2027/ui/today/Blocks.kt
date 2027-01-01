@@ -90,7 +90,7 @@ internal fun QuestsBlock(day: DayData, today: LocalDate, draft: MutableState<Str
     }
     PixelPanel(Modifier.fillMaxWidth()) {
         SectionHeader("Quests", icon = Sprite.SCROLL) {
-            if (day.tasks.isNotEmpty() && !future) Text("${day.tasks.count { it.done }} / ${day.tasks.size}", color = Pixel.Gold)
+            if (day.tasks.isNotEmpty() && !future) Text("${day.tasks.count { it.done }} / ${day.tasks.size}", color = Pixel.Accent)
         }
         if (day.tasks.isEmpty()) Hint(if (future) "Nothing planned yet." else if (day.date == today) "No quests yet. What must be done today?" else "No quests on this day.")
         day.tasks.forEach { task ->
@@ -141,12 +141,12 @@ private fun QuestDialog(task: Task, today: LocalDate, onDismiss: () -> Unit) {
         Hint("Priority")
         PRIORITIES.forEachIndexed { i, name ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).background(Pixel.Stone).border(Pixel.Unit, if (i == priority) Pixel.Gold else Pixel.Edge)
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).background(Pixel.Elevated).border(Pixel.Unit, if (i == priority) Pixel.Accent else Pixel.Border)
                     .selectable(i == priority, role = Role.RadioButton) { priority = i },
                 Arrangement.Center, Alignment.CenterVertically,
             ) {
                 prioritySprite(i)?.let { PixelIcon(it, null, size = 24.dp); Spacer(Modifier.width(8.dp)) }
-                Text(name, color = if (i == priority) Pixel.Gold else Pixel.Moon)
+                Text(name, color = if (i == priority) Pixel.Accent else Pixel.Text)
             }
         }
         val valid = title.isNotBlank()
@@ -196,7 +196,7 @@ internal fun HabitsBlock(day: DayData, today: LocalDate) {
         }
         if (isToday && resting.isNotEmpty()) {
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showResting = !showResting }, Alignment.CenterStart) {
-                Text(if (showResting) "Hide the others" else "Not due today: ${resting.size}", style = MaterialTheme.typography.labelLarge, color = Pixel.Violet)
+                Text(if (showResting) "Hide the others" else "Not due today: ${resting.size}", style = MaterialTheme.typography.labelLarge, color = Pixel.Primary)
             }
             if (showResting) resting.forEach { h ->
                 PlainRow(Sprite.of(h.icon), "${h.name} (${daysText(h.daysMask)})") { PixelIconButton(Sprite.EDIT, "Edit habit ${h.name}", { editing = h.id }) }
@@ -221,10 +221,10 @@ private fun HabitDialog(habit: Habit?, date: LocalDate, onDismiss: () -> Unit) {
             WEEKDAYS.forEachIndexed { i, d ->
                 val on = days shr i and 1 == 1
                 Box(
-                    Modifier.weight(1f).height(48.dp).background(if (on) Pixel.Violet else Pixel.Stone).border(Pixel.Unit, Pixel.Edge)
+                    Modifier.weight(1f).height(48.dp).background(if (on) Pixel.Primary else Pixel.Elevated).border(Pixel.Unit, Pixel.Border)
                         .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) }.semantics { contentDescription = d },
                     Alignment.Center,
-                ) { Text(d.take(1), color = if (on) Pixel.Void else Pixel.Moon) }
+                ) { Text(d.take(1), color = if (on) Pixel.Ink else Pixel.Text) }
             }
         }
         Hint("Icon")
@@ -232,7 +232,7 @@ private fun HabitDialog(habit: Habit?, date: LocalDate, onDismiss: () -> Unit) {
             Sprite.HABIT_ICONS.forEach { s ->
                 val on = s.name == icon
                 Box(
-                    Modifier.size(48.dp).background(Pixel.Stone).border(Pixel.Unit, if (on) Pixel.Gold else Pixel.Edge)
+                    Modifier.size(48.dp).background(Pixel.Elevated).border(Pixel.Unit, if (on) Pixel.Accent else Pixel.Border)
                         .selectable(on, role = Role.RadioButton) { icon = s.name },
                     Alignment.Center,
                 ) { PixelIcon(s, s.name.lowercase(), size = 32.dp) }

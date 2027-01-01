@@ -91,13 +91,13 @@ private fun PlanerApp.changeGoal(goal: Goal, change: (Goal) -> Goal) = writeInOr
 }
 
 /** Dark text on the light score colours, light text on the dark ones. */
-internal fun onScore(score: Int?): Color = if (score != null && score >= 50) Pixel.Void else Pixel.Moon
+internal fun onScore(score: Int?): Color = if (score != null && score >= 50) Pixel.Ink else Pixel.Text
 
 /** One line of a Notion-like property table. */
 @Composable
 internal fun PropertyRow(
-    icon: Sprite, label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Pixel.Moon,
-    hint: String? = null, hintColor: Color = Pixel.Mist, valueHint: String? = null, onClick: (() -> Unit)? = null,
+    icon: Sprite, label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Pixel.Text,
+    hint: String? = null, hintColor: Color = Pixel.TextSoft, valueHint: String? = null, onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
@@ -113,7 +113,7 @@ internal fun PropertyRow(
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(value, style = MaterialTheme.typography.titleSmall, color = valueColor, textAlign = TextAlign.End)
-            if (valueHint != null) Text(valueHint, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist, textAlign = TextAlign.End)
+            if (valueHint != null) Text(valueHint, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, textAlign = TextAlign.End)
         }
     }
 }
@@ -130,16 +130,16 @@ internal fun GoalsPanel(title: String, month: Int, goals: List<Goal>, emptyText:
     }
     PixelPanel(modifier.fillMaxWidth()) {
         SectionHeader(title, icon = Sprite.CROWN) {
-            if (goals.isNotEmpty()) Text("${goals.count { it.done }} of ${goals.size} done", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+            if (goals.isNotEmpty()) Text("${goals.count { it.done }} of ${goals.size} done", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         }
-        if (goals.isEmpty()) Text(emptyText, Modifier.padding(vertical = 8.dp), color = Pixel.Mist)
+        if (goals.isEmpty()) Text(emptyText, Modifier.padding(vertical = 8.dp), color = Pixel.TextSoft)
         goals.forEach { g ->
             PixelCheckRow(
                 g.title, g.done, { done -> app.changeGoal(g) { it.copy(progress = if (done) 100 else 90) } },
                 trailing = { PixelIconButton(Sprite.EDIT, "Edit goal ${g.title}", { editing = g.id }) },
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelBar(g.progress / 100f, Modifier.weight(1f), if (g.done) Pixel.Gold else Pixel.Violet)
+                PixelBar(g.progress / 100f, Modifier.weight(1f), if (g.done) Pixel.Accent else Pixel.Primary)
                 PixelStepper(
                     "${g.progress}%",
                     { app.changeGoal(g) { it.copy(progress = (it.progress - 10).coerceAtLeast(0)) } },
@@ -189,8 +189,8 @@ internal fun ColumnScope.DialogBody(content: @Composable ColumnScope.() -> Unit)
 @Composable
 internal fun Swatch(color: Color, text: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(12.dp).height(12.dp).background(color).border(1.dp, Pixel.Edge))
+        Box(Modifier.width(12.dp).height(12.dp).background(color).border(1.dp, Pixel.Border))
         Spacer(Modifier.width(4.dp))
-        Text(text, style = MaterialTheme.typography.labelSmall, color = Pixel.Mist)
+        Text(text, style = MaterialTheme.typography.labelSmall, color = Pixel.TextSoft)
     }
 }

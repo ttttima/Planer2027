@@ -40,9 +40,9 @@ fun TodayScreen(nav: Nav) {
             Column {
                 val (line, fraction) = yearProgress(today)
                 Text(dateText(today), style = MaterialTheme.typography.headlineLarge)
-                Text(line, color = Pixel.Lilac)
+                Text(line, color = Pixel.Light)
                 Spacer(Modifier.height(4.dp))
-                PixelBar(fraction, color = Pixel.Gold)
+                PixelBar(fraction, color = Pixel.Accent)
                 UpdateBanner(Modifier.padding(top = 12.dp))
             }
             if (today < YEAR_START) PixelButton("Plan the first day", { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)

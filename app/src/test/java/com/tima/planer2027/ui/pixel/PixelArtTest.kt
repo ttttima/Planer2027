@@ -46,9 +46,9 @@ class PixelArtTest {
 
     @Test fun `text is readable`() {
         fun contrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
-        val pairs = listOf(Pixel.Night, Pixel.Crypt, Pixel.Stone).flatMap { bg -> listOf(Pixel.Moon to bg, Pixel.Mist to bg, Pixel.Gold to bg) } +
-            listOf(Pixel.Void to Pixel.Violet, Pixel.Void to Pixel.Blood, Pixel.Violet to Pixel.Crypt, Pixel.Blood to Pixel.Crypt) +
-            listOf(10, 40, 55, 70, 90).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Crypt) }
+        val pairs = listOf(Pixel.Background, Pixel.Card, Pixel.Elevated).flatMap { bg -> listOf(Pixel.Text to bg, Pixel.TextSoft to bg, Pixel.Accent to bg) } +
+            listOf(Pixel.Ink to Pixel.Primary, Pixel.Ink to Pixel.Danger, Pixel.Primary to Pixel.Card, Pixel.Danger to Pixel.Card) +
+            listOf(10, 40, 55, 70, 90).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Card) }
         for ((text, bg) in pairs) assertTrue("$text on $bg: ${contrast(text, bg)}", contrast(text, bg) >= 4.5f)
     }
 }

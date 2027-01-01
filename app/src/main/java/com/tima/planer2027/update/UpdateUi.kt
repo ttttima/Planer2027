@@ -57,7 +57,7 @@ fun UpdateSettings(modifier: Modifier = Modifier) {
     val state by updater.state.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         PixelSwitchRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_sub), auto, updater::setAutoCheck)
-        Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist)
+        Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
         PixelButton(
             stringResource(R.string.update_check), updater::check, Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
             enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
@@ -77,7 +77,7 @@ fun UpdateCard(showOutcome: Boolean, modifier: Modifier = Modifier) {
     var shown by remember { mutableStateOf(state) }
     if (visible) shown = state
     AnimatedVisibility(visible, modifier, enter = expandVertically(), exit = shrinkVertically()) {
-        val accent = if (shown is UpdateState.Failed) Pixel.Blood else if (shown.isActionable) Pixel.Gold else Pixel.Edge
+        val accent = if (shown is UpdateState.Failed) Pixel.Danger else if (shown.isActionable) Pixel.Accent else Pixel.Border
         PixelPanel(Modifier.fillMaxWidth(), accent) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { UpdateCardContent(shown, updater) }
         }
@@ -114,7 +114,7 @@ private fun UpdateCardContent(state: UpdateState, updater: Updater) {
             PixelButton(stringResource(R.string.update_allow), { context.startActivity(updater.installPermissionIntent()) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Failed -> {
-            Text(stringResource(state.message, state.detail), color = Pixel.Blood)
+            Text(stringResource(state.message, state.detail), color = Pixel.Danger)
             PixelButton(
                 stringResource(R.string.update_retry), { state.release?.let(updater::downloadAndInstall) ?: updater.check() },
                 Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
@@ -134,7 +134,7 @@ private fun Heading(icon: Sprite, text: String) = Row(verticalAlignment = Alignm
 private fun NewVersion(release: ReleaseInfo) {
     Heading(Sprite.SCROLL, stringResource(R.string.update_new_version, release.versionName))
     if (release.apkSize > 0) {
-        Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+        Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
     if (release.notes.isNotBlank()) Text(release.notes, maxLines = 6, overflow = TextOverflow.Ellipsis)
 }
@@ -142,11 +142,11 @@ private fun NewVersion(release: ReleaseInfo) {
 /** A progress bar with "45% of 2.4 MB" under it; [progress] is null while the size is unknown. */
 @Composable
 private fun DownloadProgress(progress: Float?, bytes: Long) {
-    PixelBar(progress, color = Pixel.Gold)
+    PixelBar(progress, color = Pixel.Accent)
     Text(
         if (progress == null) stringResource(R.string.update_progress_unknown)
         else stringResource(R.string.update_progress, (progress * 100).toInt(), sizeText(bytes)),
-        style = MaterialTheme.typography.bodySmall, color = Pixel.Mist,
+        style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft,
     )
 }
 

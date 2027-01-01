@@ -61,20 +61,20 @@ internal val ScorePart.sprite: Sprite get() = when (this) {
     ScorePart.LEARNED -> Sprite.QUILL
 }
 internal val ScorePart.color: Color get() = when (this) {
-    ScorePart.SCREEN, ScorePart.LEARNED -> Pixel.Lilac
-    ScorePart.OUTDOOR -> Pixel.Poison
-    ScorePart.WATER -> Pixel.Mana
-    ScorePart.WORKOUT -> Pixel.Blood
-    ScorePart.STEPS, ScorePart.HABITS -> Pixel.Ember
-    ScorePart.SLEEP -> Pixel.Violet
-    ScorePart.TASKS -> Pixel.Gold
+    ScorePart.SCREEN, ScorePart.LEARNED -> Pixel.Light
+    ScorePart.OUTDOOR -> Pixel.Pink
+    ScorePart.WATER -> Pixel.Royal
+    ScorePart.WORKOUT -> Pixel.Danger
+    ScorePart.STEPS, ScorePart.HABITS -> Pixel.Warm
+    ScorePart.SLEEP -> Pixel.Primary
+    ScorePart.TASKS -> Pixel.Accent
 }
 
 /** Every part of the score with its points, and the sum. */
 @Composable
 internal fun PartRows(day: DayData, score: DayScore, goals: Goals) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     score.parts.forEach { PartRow(it, partText(it.part, day, goals)) }
-    scoreSum(score)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = Pixel.Gold) }
+    scoreSum(score)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = Pixel.Accent) }
     if (score.parts.any { it.fraction == null && it.weight > 0 }) Hint("Parts without data do not count against you.")
 }
 
@@ -88,7 +88,7 @@ private fun PartRow(p: PartScore, detail: String) = Row(Modifier.fillMaxWidth(),
             val counts = p.fraction != null && p.weight > 0
             Text(
                 if (p.weight == 0) "off" else if (p.fraction == null) "no data" else "+${pointsText(p.points)} / ${p.weight}",
-                style = MaterialTheme.typography.labelLarge, color = if (counts) Pixel.Gold else Pixel.Mist,
+                style = MaterialTheme.typography.labelLarge, color = if (counts) Pixel.Accent else Pixel.TextSoft,
             )
         }
         Hint(detail)
@@ -116,7 +116,7 @@ internal fun TrackedTiles(
             row.forEach { (m, part, goal) ->
                 PixelPanel(Modifier.weight(1f).fillMaxHeight(), onClick = { onEdit(m) }) {
                     TileHead(part?.sprite ?: if (m == Metric.DISTANCE_M) Sprite.RAVEN else Sprite.FLAME, m.label)
-                    Text(metricText(m, day[m]), style = MaterialTheme.typography.titleLarge, color = if (day[m] == null) Pixel.Mist else Pixel.Moon)
+                    Text(metricText(m, day[m]), style = MaterialTheme.typography.titleLarge, color = if (day[m] == null) Pixel.TextSoft else Pixel.Text)
                     if (part != null && goal != null) {
                         PixelBar(day[m]?.let { it.toFloat() / goal.coerceAtLeast(1) }, color = part.color)
                         Hint("Goal ${metricText(m, goal)}")
@@ -132,7 +132,7 @@ internal fun TrackedTiles(
 private fun TileHead(icon: Sprite, label: String) = Row(verticalAlignment = Alignment.CenterVertically) {
     PixelIcon(icon, null, size = 24.dp)
     Spacer(Modifier.width(8.dp))
-    Text(label, style = MaterialTheme.typography.labelLarge, color = Pixel.Lilac)
+    Text(label, style = MaterialTheme.typography.labelLarge, color = Pixel.Light)
 }
 
 /** Where the number comes from, or why there is none. */
@@ -152,23 +152,23 @@ private fun ScreenTile(day: DayData, goal: Int, needsAccess: Boolean, onEdit: (M
     PixelPanel(Modifier.fillMaxWidth(), onClick = { onEdit(Metric.SCREEN_MIN) }) {
         TileHead(Sprite.EYE, Metric.SCREEN_MIN.label)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(metricText(Metric.SCREEN_MIN, minutes), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (minutes == null) Pixel.Mist else Pixel.Moon)
+            Text(metricText(Metric.SCREEN_MIN, minutes), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (minutes == null) Pixel.TextSoft else Pixel.Text)
             Box(Modifier.heightIn(min = 48.dp).clickable(onClickLabel = "Correct unlocks", role = Role.Button) { onEdit(Metric.UNLOCKS) }, Alignment.Center) {
-                Text("Unlocks ${metricText(Metric.UNLOCKS, day[Metric.UNLOCKS])}", color = Pixel.Lilac)
+                Text("Unlocks ${metricText(Metric.UNLOCKS, day[Metric.UNLOCKS])}", color = Pixel.Light)
             }
         }
-        PixelBar(minutes?.let { it.toFloat() / goal.coerceAtLeast(1) }, color = if (minutes != null && minutes > goal) Pixel.Blood else ScorePart.SCREEN.color)
+        PixelBar(minutes?.let { it.toFloat() / goal.coerceAtLeast(1) }, color = if (minutes != null && minutes > goal) Pixel.Danger else ScorePart.SCREEN.color)
         Hint(if (minutes != null && minutes > goal) "${minutesText(minutes - goal)} over the limit of ${minutesText(goal)}" else "Limit ${minutesText(goal)}")
         TileFoot(day, Metric.SCREEN_MIN, needsAccess, false, onEnable)
         (if (all) day.apps else day.apps.take(3)).forEach { app ->
             Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(app.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(8.dp))
-                Text(minutesText(app.minutes), color = Pixel.Lilac)
+                Text(minutesText(app.minutes), color = Pixel.Light)
             }
         }
         if (day.apps.size > 3) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { all = !all }, Alignment.CenterStart) {
-            Text(if (all) "Show fewer" else "Show all ${day.apps.size} apps", style = MaterialTheme.typography.labelLarge, color = Pixel.Violet)
+            Text(if (all) "Show fewer" else "Show all ${day.apps.size} apps", style = MaterialTheme.typography.labelLarge, color = Pixel.Primary)
         }
     }
 }
@@ -199,7 +199,7 @@ internal fun WorkoutTile(day: DayData, settings: Settings, onEdit: (Metric) -> U
         TileValue(Metric.WORKOUT_MIN, ScorePart.WORKOUT, minutes, goal)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             if ((minutes ?: 0) < goal) PixelButton("Done", { set(goal) }, Modifier.weight(1f), icon = Sprite.SWORD)
-            else Text("Workout done", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Gold)
+            else Text("Workout done", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Accent)
             if (day.metrics[Metric.WORKOUT_MIN]?.manual != null) PixelButton("Undo", { set(null) }, kind = ButtonKind.SECONDARY)
             PixelIconButton(Sprite.EDIT, "Type workout minutes", { onEdit(Metric.WORKOUT_MIN) })
         }
@@ -210,7 +210,7 @@ internal fun WorkoutTile(day: DayData, settings: Settings, onEdit: (Metric) -> U
 private fun TileValue(m: Metric, part: ScorePart, value: Int?, goal: Int) {
     TileHead(part.sprite, m.label)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(metricText(m, value), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (value == null) Pixel.Mist else Pixel.Moon)
+        Text(metricText(m, value), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (value == null) Pixel.TextSoft else Pixel.Text)
         Hint("Goal ${metricText(m, goal)}")
     }
     PixelBar(value?.let { it.toFloat() / goal.coerceAtLeast(1) }, color = part.color)
@@ -229,13 +229,13 @@ internal fun MoodBlock(day: DayData) {
             MOODS.forEachIndexed { i, (face, name) ->
                 val chosen = day[Metric.MOOD] == i + 1
                 Column(
-                    Modifier.weight(1f).background(if (chosen) Pixel.Stone else Pixel.Crypt).border(Pixel.Unit, if (chosen) Pixel.Gold else Pixel.Crypt)
+                    Modifier.weight(1f).background(if (chosen) Pixel.Elevated else Pixel.Card).border(Pixel.Unit, if (chosen) Pixel.Accent else Pixel.Card)
                         .selectable(chosen, role = Role.RadioButton) { context.write { setManual(day.date, Metric.MOOD, if (chosen) null else i + 1) } }
                         .heightIn(min = 64.dp),
                     Arrangement.Center, Alignment.CenterHorizontally,
                 ) {
                     PixelIcon(face, null, size = 32.dp)
-                    Text(name, style = MaterialTheme.typography.labelSmall, color = if (chosen) Pixel.Gold else Pixel.Mist, maxLines = 1)
+                    Text(name, style = MaterialTheme.typography.labelSmall, color = if (chosen) Pixel.Accent else Pixel.TextSoft, maxLines = 1)
                 }
             }
         }

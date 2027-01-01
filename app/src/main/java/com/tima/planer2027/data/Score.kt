@@ -10,7 +10,7 @@ enum class ScorePart(val key: String, val label: String, val defaultWeight: Int)
     WORKOUT("workout", "Workout", 15),
     STEPS("steps", "Steps", 10),
     SLEEP("sleep", "Sleep", 10),
-    TASKS("tasks", "Quests", 5),
+    TASKS("tasks", "Tasks", 5),
     HABITS("habits", "Habits", 5),
     LEARNED("learned", "Learned", 5),
 }
@@ -62,13 +62,13 @@ object Scoring {
 
     private fun reach(value: Int?, goal: Int): Float? = value?.let { (it.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f) }
 
-    /** S, A, B, C, D or F, and a name for it in the app's voice. */
+    /** S, A, B, C, D or F, and a plain word for it. */
     fun rank(score: Int): Pair<String, String> = when {
-        score >= 95 -> "S" to "Legendary"
-        score >= 80 -> "A" to "Heroic"
-        score >= 65 -> "B" to "Valiant"
-        score >= 50 -> "C" to "Steadfast"
-        score >= 30 -> "D" to "Weary"
-        else -> "F" to "Fallen"
+        score >= 95 -> "S" to "Outstanding"
+        score >= 80 -> "A" to "Great"
+        score >= 65 -> "B" to "Good"
+        score >= 50 -> "C" to "Fair"
+        score >= 30 -> "D" to "Low"
+        else -> "F" to "Rough"
     }
 }

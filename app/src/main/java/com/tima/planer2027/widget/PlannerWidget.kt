@@ -170,8 +170,8 @@ private class WidgetArt(context: Context, private val scale: Float) {
     private val config: Configuration = context.resources.configuration
     private val metrics = context.resources.displayMetrics
     val fontScale: Float get() = config.fontScale
-    private val pixel = context.resources.getFont(R.font.jersey15)
-    private val gothic = context.resources.getFont(R.font.jacquard24)
+    private val pixel = context.resources.getFont(R.font.inter)
+    private val gothic = context.resources.getFont(R.font.inter)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
     private fun font(size: Float, isGothic: Boolean) {
@@ -217,6 +217,6 @@ private class WidgetArt(context: Context, private val scale: Float) {
         var size = 14f * fontScale.coerceIn(0.85f, 1.3f)
         while (size > 10 && measure(label, size, 600, false) > max - 22) size -= 0.5f
         val tw = if (label.isEmpty()) 0f else measure(label, size, 600, false) + 4
-        return picture(20 + tw, 24f, listOf(Op.Icon(2f, 4f, icon, 16f), Op.Text(22f, 12 + size * 0.33f, label, size, 600, Pixel.Moon.toArgb(), tw)), metrics.density)
+        return picture(20 + tw, 24f, listOf(Op.Icon(2f, 4f, icon, 16f), Op.Text(22f, 12 + size * 0.33f, label, size, 600, Pixel.Text.toArgb(), tw)), metrics.density)
     }
 }

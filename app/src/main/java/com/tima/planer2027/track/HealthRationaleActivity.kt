@@ -39,7 +39,7 @@ class HealthRationaleActivity : ComponentActivity() {
 @Composable
 private fun Rationale(onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Pixel.Night).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(Pixel.Background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenHeader("Your health data", onClose)

@@ -160,7 +160,7 @@ object DayResults {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_moon).setColor(Pixel.Violet.toArgb())
+            .setSmallIcon(R.drawable.ic_stat_moon).setColor(Pixel.Primary.toArgb())
             .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_REMINDER).setTimeoutAfter(DAY_MS)
     }

@@ -118,8 +118,8 @@ fun MonthScreen(month: Int, nav: Nav) {
                 }, { nav.open(Dest.Day(it)) })
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Swatch(Pixel.Ember, "open quests")
-                    Swatch(Pixel.Mana, "learned")
+                    Swatch(Pixel.Warm, "open quests")
+                    Swatch(Pixel.Royal, "learned")
                 }
             }
         }
@@ -145,7 +145,7 @@ fun MonthScreen(month: Int, nav: Nav) {
                 SectionHeader("Upcoming quests", icon = Sprite.SCROLL)
                 if (upcoming.isEmpty()) Text(
                     if (plannable.isEmpty()) "This month is over." else "Nothing planned for the days ahead.",
-                    Modifier.padding(vertical = 8.dp), color = Pixel.Mist,
+                    Modifier.padding(vertical = 8.dp), color = Pixel.TextSoft,
                 )
                 upcoming.forEach { QuestRow(it, app, nav) }
                 if (plannable.isNotEmpty()) {
@@ -202,9 +202,9 @@ private fun rememberDraft(month: Int, app: PlanerApp): MonthDraft {
 private fun MonthCover(month: Int, nav: Nav) {
     Column {
         ScreenHeader("$PLAN_YEAR", nav::back)
-        Box(Modifier.fillMaxWidth().height(160.dp).border(Pixel.Unit, Pixel.Violet).padding(Pixel.Unit)) {
+        Box(Modifier.fillMaxWidth().height(160.dp).border(Pixel.Unit, Pixel.Primary).padding(Pixel.Unit)) {
             PixelScene(Scene.month(month), Modifier.fillMaxSize())
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Pixel.Void.copy(alpha = 0.75f)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Pixel.Ink.copy(alpha = 0.75f)), verticalAlignment = Alignment.CenterVertically) {
                 PixelIconButton(Sprite.LEFT, "Previous month", { nav.replace(Dest.Month(month - 1)) }, enabled = month > 1)
                 Text(
                     monthName(month), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
@@ -227,7 +227,7 @@ private fun CalendarGrid(month: YearMonth, today: LocalDate, info: (LocalDate) -
             DayOfWeek.entries.forEach {
                 Text(
                     it.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), Modifier.weight(1f).padding(vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall, color = Pixel.Mist, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                    style = MaterialTheme.typography.labelSmall, color = Pixel.TextSoft, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                 )
             }
         }
@@ -253,18 +253,18 @@ private fun DayCell(day: LocalDate, today: LocalDate, info: CellInfo, modifier: 
     }.joinToString()
     Box(
         modifier.clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = spoken }.padding(1.dp)
-            .then(if (day == today) Modifier.border(Pixel.Unit, Pixel.Moon) else Modifier).padding(if (day == today) 4.dp else 1.dp),
+            .then(if (day == today) Modifier.border(Pixel.Unit, Pixel.Text) else Modifier).padding(if (day == today) 4.dp else 1.dp),
     ) {
-        val bg = if (info.score != null) Pixel.score(info.score) else if (day > today) Pixel.Crypt else Pixel.Stone
-        val ink = if (info.score != null) onScore(info.score) else if (day > today) Pixel.Mist else Pixel.Moon
+        val bg = if (info.score != null) Pixel.score(info.score) else if (day > today) Pixel.Card else Pixel.Elevated
+        val ink = if (info.score != null) onScore(info.score) else if (day > today) Pixel.TextSoft else Pixel.Text
         Column(Modifier.fillMaxSize().background(bg).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${day.dayOfMonth}", style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
             if (info.score != null) Text("${info.score}", style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, softWrap = false)
             Spacer(Modifier.weight(1f))
             // On a dark strip, so the marks show on every score colour.
-            if (info.openQuests > 0 || info.learned) Row(Modifier.fillMaxWidth().background(Pixel.Void).padding(2.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-                if (info.openQuests > 0) Box(Modifier.size(6.dp).background(Pixel.Ember))
-                if (info.learned) Box(Modifier.size(6.dp).background(Pixel.Mana))
+            if (info.openQuests > 0 || info.learned) Row(Modifier.fillMaxWidth().background(Pixel.Ink).padding(2.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                if (info.openQuests > 0) Box(Modifier.size(6.dp).background(Pixel.Warm))
+                if (info.learned) Box(Modifier.size(6.dp).background(Pixel.Royal))
             }
         }
     }
@@ -272,7 +272,7 @@ private fun DayCell(day: LocalDate, today: LocalDate, info: CellInfo, modifier: 
 
 @Composable
 private fun SummaryPanel(now: MonthSummary, last: MonthSummary, lastName: String, nav: Nav) {
-    fun colour(c: Change?) = when (c?.better) { true -> Pixel.Poison; false -> Pixel.Ember; null -> Pixel.Mist }
+    fun colour(c: Change?) = when (c?.better) { true -> Pixel.Pink; false -> Pixel.Warm; null -> Pixel.TextSoft }
     PixelPanel(Modifier.fillMaxWidth()) {
         SectionHeader("Month summary", icon = Sprite.CHART)
         val score = change(now.average, last.average, lastName) { counted(it, "point") }
@@ -281,7 +281,7 @@ private fun SummaryPanel(now: MonthSummary, last: MonthSummary, lastName: String
             valueHint = "${counted(now.scored, "day")} scored",
         )
         PropertyRow(
-            Sprite.CROWN, "Best day", now.best?.second?.toString() ?: "--", valueColor = if (now.best == null) Pixel.Moon else Pixel.Gold,
+            Sprite.CROWN, "Best day", now.best?.second?.toString() ?: "--", valueColor = if (now.best == null) Pixel.Text else Pixel.Accent,
             hint = now.best?.let { shortDate(it.first) } ?: "No scored day yet", onClick = now.best?.let { { nav.open(Dest.Day(it.first)) } },
         )
         @Composable
@@ -302,7 +302,7 @@ private fun SummaryPanel(now: MonthSummary, last: MonthSummary, lastName: String
         )
         metric(Sprite.BOOT, "Steps", Metric.STEPS, format = ::numberText)
         metric(Sprite.BED, "Sleep", Metric.SLEEP_MIN, format = ::minutesText)
-        Text("Averages count only days with a value.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+        Text("Averages count only days with a value.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
 }
 
@@ -316,7 +316,7 @@ private fun QuestRow(task: Task, app: PlanerApp, nav: Nav) {
         ) {
             PixelIcon(Sprite.SCROLL, null, size = 24.dp)
             Text(task.title, Modifier.weight(1f).padding(horizontal = 12.dp))
-            Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.Lilac, maxLines = 1)
+            Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.Light, maxLines = 1)
         }
         return
     }
@@ -324,7 +324,7 @@ private fun QuestRow(task: Task, app: PlanerApp, nav: Nav) {
         Box(
             Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(onClickLabel = "Open day", role = Role.Button) { nav.open(Dest.Day(task.day)) }.padding(start = 8.dp),
             Alignment.CenterEnd,
-        ) { Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.Lilac, maxLines = 1) }
+        ) { Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.Light, maxLines = 1) }
     })
 }
 
@@ -337,16 +337,16 @@ private fun AddQuestDialog(days: List<LocalDate>, onDismiss: () -> Unit, onAdd: 
     PixelDialog("New quest", onDismiss) {
         DialogBody {
             PixelTextField(title, { title = it }, "What must be done?", singleLine = false, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
-            Text(dateText(day), color = Pixel.Lilac)
+            Text(dateText(day), color = Pixel.Light)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(days, key = { it.toEpochDay() }) { d ->
                     val on = d == day
                     Column(
-                        Modifier.width(48.dp).heightIn(min = 56.dp).background(if (on) Pixel.Violet else Pixel.Stone).border(Pixel.Unit, if (on) Pixel.Gold else Pixel.Edge)
+                        Modifier.width(48.dp).heightIn(min = 56.dp).background(if (on) Pixel.Primary else Pixel.Elevated).border(Pixel.Unit, if (on) Pixel.Accent else Pixel.Border)
                             .selectable(on, role = Role.RadioButton) { chosen = d.toEpochDay() }.semantics { contentDescription = dateText(d) },
                         Arrangement.Center, Alignment.CenterHorizontally,
                     ) {
-                        val ink = if (on) Pixel.Void else Pixel.Moon
+                        val ink = if (on) Pixel.Ink else Pixel.Text
                         Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
                         Text("${d.dayOfMonth}", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall, color = ink)
                     }

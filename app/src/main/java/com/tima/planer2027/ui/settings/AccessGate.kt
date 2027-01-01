@@ -218,19 +218,19 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
             Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.width(8.dp))
             when (status) {
-                AccessStatus.GRANTED -> Text("Granted", style = MaterialTheme.typography.labelMedium, color = Pixel.Poison)
-                AccessStatus.MISSING -> Text("Off", style = MaterialTheme.typography.labelMedium, color = Pixel.Gold)
-                AccessStatus.UNSUPPORTED -> Text("Not on this phone", style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
-                null -> Text("--", style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
+                AccessStatus.GRANTED -> Text("Granted", style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
+                AccessStatus.MISSING -> Text("Off", style = MaterialTheme.typography.labelMedium, color = Pixel.Accent)
+                AccessStatus.UNSUPPORTED -> Text("Not on this phone", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+                null -> Text("--", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
             }
         }
-        Text(t.reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist)
+        Text(t.reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
         if (status != AccessStatus.MISSING) return@Column
 
         val needsLocation = access == Access.BACKGROUND_LOCATION && !gate.has(Access.LOCATION)
         val refused = access in gate.refused
         if (needsLocation) Text("Allow \"Time outdoors\" first.", style = MaterialTheme.typography.bodyMedium)
-        if (refused) Text("Android did not grant it. If it no longer asks, switch it on in the settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Gold)
+        if (refused) Text("Android did not grant it. If it no longer asks, switch it on in the settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Accent)
         PixelButton(
             if (refused) "Ask again" else "Allow",
             { gate.request(access) }, Modifier.fillMaxWidth(), if (refused) ButtonKind.SECONDARY else ButtonKind.PRIMARY, enabled = !needsLocation,
@@ -240,7 +240,7 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
         if (access == Access.USAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Text(
                 "Greyed out or \"Restricted setting\"? Android does that to apps installed from a file. Tap the greyed entry once, then open app info, tap the three dots at the top, choose \"Allow restricted settings\" and try again.",
-                style = MaterialTheme.typography.bodySmall, color = Pixel.Mist,
+                style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft,
             )
             PixelButton("Open app info", gate::openAppInfo, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         }

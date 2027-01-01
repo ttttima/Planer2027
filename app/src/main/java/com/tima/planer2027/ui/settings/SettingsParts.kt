@@ -54,7 +54,7 @@ internal fun StepperRow(label: String, hint: String?, icon: Sprite?, value: Stri
         if (icon != null) { PixelIcon(icon, null, size = 24.dp); Spacer(Modifier.width(8.dp)) }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         }
         PixelStepper(value, { onMove(false) }, { onMove(true) }, label = label.lowercase())
     }
@@ -69,11 +69,11 @@ internal fun GoalSteppers(settings: Settings, update: ((Settings) -> Settings) -
 
 /** The outcome of something the user started; read out by screen readers. */
 @Composable
-internal fun StatusText(text: String, color: Color = Pixel.Mist) =
+internal fun StatusText(text: String, color: Color = Pixel.TextSoft) =
     Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = color)
 
 @Composable
-internal fun Divider() = Box(Modifier.fillMaxWidth().height(Pixel.Unit).background(Pixel.Stone))
+internal fun Divider() = Box(Modifier.fillMaxWidth().height(Pixel.Unit).background(Pixel.Elevated))
 
 /** Dialog content that scrolls, so its buttons stay on small screens and above the keyboard. */
 @Composable
@@ -106,24 +106,24 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
                 Sprite.HABIT_ICONS.forEach { s ->
                     val on = s.name == icon
                     Box(
-                        Modifier.size(48.dp).background(if (on) Pixel.Stone else Color.Transparent).border(Pixel.Unit, if (on) Pixel.Gold else Color.Transparent)
+                        Modifier.size(48.dp).background(if (on) Pixel.Elevated else Color.Transparent).border(Pixel.Unit, if (on) Pixel.Accent else Color.Transparent)
                             .selectable(on, role = Role.RadioButton) { icon = s.name },
                         Alignment.Center,
                     ) { PixelIcon(s, s.name.lowercase(), size = 32.dp) }
                 }
             }
-            Text("Days: ${daysText(days)}", style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Gold else Pixel.Moon)
+            Text("Days: ${daysText(days)}", style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Accent else Pixel.Text)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DAY_NAMES.forEachIndexed { i, day ->
                     val on = days shr i and 1 == 1
                     Box(
-                        Modifier.size(56.dp, 48.dp).background(if (on) Pixel.Violet else Pixel.Stone).border(Pixel.Unit, Pixel.Edge)
+                        Modifier.size(56.dp, 48.dp).background(if (on) Pixel.Primary else Pixel.Elevated).border(Pixel.Unit, Pixel.Border)
                             .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) },
                         Alignment.Center,
-                    ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Void else Pixel.Moon, maxLines = 1) }
+                    ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Ink else Pixel.Text, maxLines = 1) }
                 }
             }
-            if (habit != null && days != habit.daysMask) Text("The new days also apply to past days.", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+            if (habit != null && days != habit.daysMask) Text("The new days also apply to past days.", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
             if (habit != null) PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER, Sprite.TRASH)
         }
         Spacer(Modifier.height(12.dp))

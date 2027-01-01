@@ -112,11 +112,11 @@ private fun Verdict(total: Int?, date: LocalDate) = Column(Modifier.fillMaxWidth
     ScoreEmblem(if (total == null) null else shown.value.roundToInt())
     if (total == null) {
         Text("No deeds recorded", style = MaterialTheme.typography.headlineSmall)
-        Text("Add what you did below and the score appears.", color = Pixel.Mist, textAlign = TextAlign.Center)
+        Text("Add what you did below and the score appears.", color = Pixel.TextSoft, textAlign = TextAlign.Center)
     } else {
         val (rank, name) = Scoring.rank(total)
-        Text("Rank $rank: $name", style = MaterialTheme.typography.headlineMedium, color = Pixel.Gold, textAlign = TextAlign.Center)
-        Text(rankLine(rank, date), color = Pixel.Lilac, textAlign = TextAlign.Center)
+        Text("Rank $rank: $name", style = MaterialTheme.typography.headlineMedium, color = Pixel.Accent, textAlign = TextAlign.Center)
+        Text(rankLine(rank, date), color = Pixel.Light, textAlign = TextAlign.Center)
     }
 }
 
@@ -126,8 +126,8 @@ private fun Comparison(total: Int?, date: LocalDate, scores: Map<LocalDate, Int>
     listOf("The day before" to known[date.minusDays(1)], "7 day average" to averageBefore(date, known)).forEach { (label, other) ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f))
-            differenceText(total, other)?.let { Text(it, color = if (it.startsWith("-")) Pixel.Blood else Pixel.Poison) }
-            Text(other?.toString() ?: "--", style = MaterialTheme.typography.titleMedium, color = if (other == null) Pixel.Mist else Pixel.Moon)
+            differenceText(total, other)?.let { Text(it, color = if (it.startsWith("-")) Pixel.Danger else Pixel.Pink) }
+            Text(other?.toString() ?: "--", style = MaterialTheme.typography.titleMedium, color = if (other == null) Pixel.TextSoft else Pixel.Text)
         }
     }
     if (known.isEmpty() && scores != null) { Spacer(Modifier.height(4.dp)); Hint("No earlier days to compare with yet.") }

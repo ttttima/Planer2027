@@ -89,7 +89,7 @@ fun JournalScreen(nav: Nav) {
         item("title") { ScreenHeader("Grimoire", null) }
 
         if (!searching && (draft.isNotBlank() || entries.none { it.date == promptDay && it.learned.isNotBlank() })) item("prompt") {
-            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Violet) {
+            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Primary) {
                 SectionHeader(if (promptDay == today) "What did you learn today?" else "What did you learn on ${dateText(promptDay)}?", icon = Sprite.QUILL)
                 Spacer(Modifier.height(8.dp))
                 PixelTextField(
@@ -134,12 +134,12 @@ fun JournalScreen(nav: Nav) {
         if (searching) {
             val n = groups.sumOf { it.entries.size }
             if (n == 0) item("none") { Empty(Sprite.RAVEN, "No such spell", "Nothing in the book matches \"${query.trim()}\".") }
-            else item("found") { Text(if (n == 1) "1 day found" else "$n days found", color = Pixel.Mist, style = MaterialTheme.typography.bodyMedium) }
+            else item("found") { Text(if (n == 1) "1 day found" else "$n days found", color = Pixel.TextSoft, style = MaterialTheme.typography.bodyMedium) }
         } else if (memory != null) item("memory") {
             val e = memory.entry
-            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Gold, onClick = { nav.open(destOf(e.date)) }) {
+            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Accent, onClick = { nav.open(destOf(e.date)) }) {
                 SectionHeader("A memory", icon = Sprite.CANDLE)
-                Text((if (memory.monthAgo) "About a month ago, " else "") + fullDate(e.date), color = Pixel.Mist, style = MaterialTheme.typography.bodySmall)
+                Text((if (memory.monthAgo) "About a month ago, " else "") + fullDate(e.date), color = Pixel.TextSoft, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(4.dp))
                 Text(e.learned.trim(), style = MaterialTheme.typography.bodyLarge, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
@@ -147,9 +147,9 @@ fun JournalScreen(nav: Nav) {
 
         groups.forEach { group ->
             stickyHeader("month ${group.month}") {
-                Row(Modifier.fillMaxWidth().background(Pixel.Night).padding(vertical = 6.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(group.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = Pixel.Lilac)
-                    Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
+                Row(Modifier.fillMaxWidth().background(Pixel.Background).padding(vertical = 6.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(group.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = Pixel.Light)
+                    Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
                 }
             }
             items(group.entries, key = { it.date.toEpochDay() }) { EntryCard(it, query) { nav.open(destOf(it.date)) } }
@@ -171,22 +171,22 @@ private fun EntryCard(entry: JournalEntry, query: String, onOpen: () -> Unit) {
     val full = open || query.isNotBlank()
     PixelPanel(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(marked(fullDate(entry.date), query), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Lilac)
+            Text(marked(fullDate(entry.date), query), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Light)
             Spacer(Modifier.width(8.dp))
             ScoreBadge(entry.score)
         }
         if (entry.learned.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Clipped(entry.learned, query, if (full) Int.MAX_VALUE else 5, MaterialTheme.typography.bodyLarge, Pixel.Moon) { if (!full) learnedCut = it }
+            Clipped(entry.learned, query, if (full) Int.MAX_VALUE else 5, MaterialTheme.typography.bodyLarge, Pixel.Text) { if (!full) learnedCut = it }
         }
         if (entry.note.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text("Note", style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
-            Clipped(entry.note, query, if (full) Int.MAX_VALUE else 3, MaterialTheme.typography.bodyMedium, Pixel.Mist) { if (!full) noteCut = it }
+            Text("Note", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+            Clipped(entry.note, query, if (full) Int.MAX_VALUE else 3, MaterialTheme.typography.bodyMedium, Pixel.TextSoft) { if (!full) noteCut = it }
         }
         if (query.isBlank() && (learnedCut || noteCut || open)) {
             Box(Modifier.heightIn(min = 48.dp).widthIn(min = 96.dp).clickable(role = Role.Button) { open = !open }, Alignment.CenterStart) {
-                Text(if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = Pixel.Gold)
+                Text(if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = Pixel.Accent)
             }
         }
     }
@@ -200,17 +200,17 @@ private fun Clipped(text: String, query: String, lines: Int, style: TextStyle, c
 private fun marked(text: String, query: String) = remember(text, query) {
     buildAnnotatedString {
         append(text)
-        matches(text, query).forEach { addStyle(SpanStyle(color = Pixel.Void, background = Pixel.Gold), it.first, it.last + 1) }
+        matches(text, query).forEach { addStyle(SpanStyle(color = Pixel.Ink, background = Pixel.Accent), it.first, it.last + 1) }
     }
 }
 
 @Composable
 private fun ScoreBadge(score: Int?) {
     Box(
-        Modifier.widthIn(min = 40.dp).background(Pixel.Stone).border(Pixel.Unit, if (score == null) Pixel.Edge else Pixel.score(score)).padding(horizontal = 8.dp, vertical = 4.dp)
+        Modifier.widthIn(min = 40.dp).background(Pixel.Elevated).border(Pixel.Unit, if (score == null) Pixel.Border else Pixel.score(score)).padding(horizontal = 8.dp, vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = if (score == null) "No score" else "Score $score" },
         Alignment.Center,
-    ) { Text(score?.toString() ?: "--", style = MaterialTheme.typography.titleSmall, color = if (score == null) Pixel.Mist else Pixel.Moon) }
+    ) { Text(score?.toString() ?: "--", style = MaterialTheme.typography.titleSmall, color = if (score == null) Pixel.TextSoft else Pixel.Text) }
 }
 
 @Composable
@@ -220,7 +220,7 @@ private fun Count(value: String, label: String, icon: Sprite, modifier: Modifier
         Spacer(Modifier.width(8.dp))
         Text(value, style = MaterialTheme.typography.titleLarge)
     }
-    Text(label, style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
+    Text(label, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
@@ -229,5 +229,5 @@ private fun Empty(icon: Sprite, title: String, text: String) = Column(Modifier.f
     Spacer(Modifier.height(12.dp))
     Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Spacer(Modifier.height(4.dp))
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist, textAlign = TextAlign.Center)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
 }

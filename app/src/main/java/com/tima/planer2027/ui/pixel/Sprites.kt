@@ -158,8 +158,8 @@ fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = 
 }
 enum class Scene {
     JANUARY, FEBRUARY, MARCH, APRIL, MAY, JUNE, JULY, AUGUST, SEPTEMBER, OCTOBER, NOVEMBER, DECEMBER,
-    /** Onboarding and the year: a castle under a huge moon. */
-    CASTLE,
+    /** Onboarding and the year: wide hills and water under a large moon. */
+    HORIZON,
     /** The 23:00 results. */
     MIDNIGHT;
     companion object { fun month(month: Int) = entries[month - 1] }

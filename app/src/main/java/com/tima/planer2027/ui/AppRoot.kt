@@ -46,7 +46,7 @@ fun AppRoot(requested: MutableStateFlow<Dest?>) = PixelTheme {
     val nav = rememberSaveable(saver = NavSaver) { Nav() }
     val wanted by requested.collectAsStateWithLifecycle()
     LaunchedEffect(wanted) { wanted?.let { nav.open(it); requested.value = null } }
-    Box(Modifier.fillMaxSize().background(Pixel.Night)) {
+    Box(Modifier.fillMaxSize().background(Pixel.Background)) {
         if (!settings.onboarded) {
             OnboardingScreen()
             return@Box
