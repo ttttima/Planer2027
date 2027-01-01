@@ -162,7 +162,7 @@ internal fun GoalsPanel(title: String, month: Int, goals: List<Goal>, emptyText:
                 trailing = { PixelIconButton(Sprite.EDIT, tr("Edit goal ${g.title}", "Edytuj cel ${g.title}"), { editing = g.id }) },
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelBar(g.progress / 100f, Modifier.weight(1f), if (g.done) Pixel.Light else Pixel.Primary)
+                PixelBar(g.progress / 100f, Modifier.weight(1f), if (g.done) Pixel.Light else if (Pixel.look.mono) Pixel.ControlEdge else Pixel.Primary)
                 Spacer(Modifier.width(16.dp))
                 PixelStepper(
                     "${g.progress}%",

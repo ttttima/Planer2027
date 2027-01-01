@@ -28,20 +28,22 @@ import com.tima.planer2027.ui.pixel.Sprite
 /** The looks side by side, each shown by its own landscape. */
 @Composable
 internal fun LookPanel(current: Look, onPick: (Look) -> Unit) = SettingsGroup(tr("Theme", "Motyw"), Sprite.GEM) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(12.dp)) {
-        Look.entries.forEach { look ->
-            val on = look == current
-            Column(
-                Modifier.weight(1f).clip(Round.Control).background(if (on) Pixel.Elevated else Pixel.Input)
-                    .border(if (on) 2.dp else 1.dp, if (on) Pixel.Light else Pixel.Border, Round.Control)
-                    .selectable(on, role = Role.RadioButton) { onPick(look) },
-            ) {
-                PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(96.dp), animated = false, look = look)
-                Column(Modifier.padding(12.dp)) {
-                    Text(look.label, style = MaterialTheme.typography.titleSmall)
-                    Text(look.about, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
-                }
-            }
+    Column(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(12.dp)) {
+        Look.entries.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { pair.forEach { look -> LookCard(look, look == current, Modifier.weight(1f)) { onPick(look) } } }
         }
+    }
+}
+
+@Composable
+private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onPick: () -> Unit) = Column(
+    modifier.clip(Round.Control).background(if (on) Pixel.Elevated else Pixel.Input)
+        .border(if (on) 2.dp else 1.dp, if (on) Pixel.Light else Pixel.Border, Round.Control)
+        .selectable(on, role = Role.RadioButton, onClick = onPick),
+) {
+    PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(96.dp), animated = false, look = look)
+    Column(Modifier.padding(12.dp)) {
+        Text(look.label, style = MaterialTheme.typography.titleSmall)
+        Text(look.about, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
 }

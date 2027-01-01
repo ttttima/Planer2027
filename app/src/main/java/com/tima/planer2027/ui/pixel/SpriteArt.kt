@@ -13,6 +13,8 @@ internal object SpriteArt {
     private val PALETTES: Map<Look, Map<Char, Int>> = mapOf(
         Look.MIDNIGHT to mapOf('a' to 0x563078, 'b' to 0xA45BCB, 'c' to 0xD3B2EA, 'p' to 0xD66AAE, 't' to 0xD3B2EA),
         Look.FOREST to mapOf('a' to 0x2F6240, 'b' to 0x6DB873, 'c' to 0xC5E3BF, 'p' to 0xDDAA6B, 't' to 0xB07C4A),
+        Look.WHITE to mapOf('a' to 0xC2C2C2, 'b' to 0x6E6E6E, 'c' to 0x2A2A2A, 'p' to 0x000000, 't' to 0x565656),
+        Look.BLACK to mapOf('a' to 0x4A4A4A, 'b' to 0x9A9A9A, 'c' to 0xE4E4E4, 'p' to 0xFFFFFF, 't' to 0xC0C0C0),
     ).mapValues { (_, colors) -> colors.mapValues { it.value or (0xFF shl 24) } }
 
     /** ARGB, 16 x 16, 0 for transparent. */

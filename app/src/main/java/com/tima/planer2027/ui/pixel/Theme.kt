@@ -1,5 +1,6 @@
 package com.tima.planer2027.ui.pixel
 
+import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -23,9 +24,14 @@ import com.tima.planer2027.R
 import com.tima.planer2027.tr
 
 /** The looks to choose from. Names are stored: never rename one. */
-enum class Look { MIDNIGHT, FOREST;
-    val label get() = if (this == MIDNIGHT) tr("Midnight", "Północ") else tr("Forest", "Las")
-    val about get() = if (this == MIDNIGHT) tr("Purple night", "Fioletowa noc") else tr("Green woods", "Zielony las")
+enum class Look { MIDNIGHT, FOREST, WHITE, BLACK;
+    val label get() = when (this) { MIDNIGHT -> tr("Midnight", "Północ"); FOREST -> tr("Forest", "Las"); WHITE -> tr("White", "Biel"); BLACK -> tr("Black", "Czerń") }
+    val about get() = when (this) {
+        MIDNIGHT -> tr("Purple night", "Fioletowa noc"); FOREST -> tr("Green woods", "Zielony las")
+        WHITE -> tr("Monochrome, light", "Jasny, bez kolorów"); BLACK -> tr("Monochrome, dark", "Ciemny, bez kolorów")
+    }
+    /** Only greys; main buttons are filled with the text colour. */
+    val mono get() = this == WHITE || this == BLACK
 }
 
 /** The colours of one [Look], in the order of [Pixel]. */
@@ -42,16 +48,28 @@ private val FOREST = Palette(
     0xB2C6B2, 0x74897A, 0xB57C45, 0xDDAA6B, 0xEC6A5C, 0xF08E42,
     0x1E3829, 0x94CF9A, 0xC8DDC6, 0x658A6E, 0x88A68D,
 )
+private val WHITE = Palette(
+    0xFFFFFF, 0xF6F6F6, 0xEFEFEF, 0xFFFFFF, 0xEAEAEA, 0xF4F4F4,
+    0xD0D0D0, 0xC8C8C8, 0xBBBBBB, 0x9C9C9C, 0x2E2E2E, 0x111111,
+    0x444444, 0x8A8A8A, 0x000000, 0x1A1A1A, 0xB3261E, 0x707070,
+    0xDEDEDE, 0x2A2A2A, 0x333333, 0x7A7A7A, 0x666666,
+)
+private val BLACK = Palette(
+    0x000000, 0x050505, 0x0C0C0C, 0x121212, 0x1E1E1E, 0x0A0A0A,
+    0x303030, 0x4A4A4A, 0x3C3C3C, 0x5E5E5E, 0xC4C4C4, 0xF5F5F5,
+    0xB4B4B4, 0x7A7A7A, 0xFFFFFF, 0xFFFFFF, 0xF07070, 0x8A8A8A,
+    0x262626, 0xDADADA, 0xD8D8D8, 0x7C7C7C, 0x9A9A9A,
+)
 
 /**
  * The colours of the app: modern first, pixel art second. About 70% near-black, 20% lighter surfaces, 7% main colour and
- * accent, 3% highlights. Both looks are dark. Everything follows [look] at once, so never keep a colour in a top-level val.
+ * accent, 3% highlights. All looks but WHITE are dark. Everything follows [look] at once, so never keep a colour in a top-level val.
  * See docs/DESIGN.md.
  */
 object Pixel {
     /** Set from the settings by PlanerApp. */
     var look by mutableStateOf(Look.MIDNIGHT)
-    private fun c(i: Int) = (if (look == Look.FOREST) FOREST else MIDNIGHT).colors[i]
+    private fun c(i: Int) = when (look) { Look.MIDNIGHT -> MIDNIGHT; Look.FOREST -> FOREST; Look.WHITE -> WHITE; Look.BLACK -> BLACK }.colors[i]
 
     /** Under everything, and the navigation bar. */
     val Ink get() = c(0)
@@ -109,6 +127,9 @@ object Pixel {
         else -> TextSoft
     }
 }
+
+/** Dark bar icons on the light look. */
+fun systemBars(): SystemBarStyle = if (Pixel.look == Look.WHITE) SystemBarStyle.light(0, 0) else SystemBarStyle.dark(0)
 
 /** Corner radii. */
 object Round {

@@ -1,7 +1,7 @@
 # Planer 2027
 
 Android app (Kotlin, Compose, no Room/Hilt): a 2027 planner that tracks the day by itself and scores it 0-100.
-Clean and dark with subtle pixel art, two looks (purple, forest green): follow docs/DESIGN.md. All data stays on the phone. English and Polish.
+Clean with subtle pixel art, four looks (purple, forest green, monochrome white and black): follow docs/DESIGN.md. All data stays on the phone. English and Polish.
 
 ## Build
 `JAVA_HOME=~/.local/share/jdk-21 ./gradlew --console=plain -q :app:testDebugUnitTest :app:assembleDebug`

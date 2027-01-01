@@ -12,4 +12,17 @@
         <item name="android:colorBackground">@color/forest_night</item>
         <item name="android:colorAccent">#2E7546</item>
     </style>
+    <color name="white_look">#F6F6F6</color>
+    <style name="Theme.Planer.White">
+        <item name="android:windowBackground">@color/white_look</item>
+        <item name="android:colorBackground">@color/white_look</item>
+        <item name="android:colorAccent">#2E2E2E</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="black_look">#050505</color>
+    <style name="Theme.Planer.Black">
+        <item name="android:windowBackground">@color/black_look</item>
+        <item name="android:colorBackground">@color/black_look</item>
+        <item name="android:colorAccent">#C4C4C4</item>
+    </style>
 </resources>

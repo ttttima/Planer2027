@@ -138,11 +138,14 @@ class PlannerWidget : AppWidgetProvider() {
         private fun views(context: Context, b: Brief, w: Float, h: Float, scale: Float): RemoteViews {
             val form = formOf(w, h)
             val v = RemoteViews(context.packageName, if (form == Form.SHORT) R.layout.widget_planner_short else R.layout.widget_planner)
-            val forest = Pixel.look == Look.FOREST
-            fun back(id: Int, midnight: Int, woods: Int) = v.setInt(id, "setBackgroundResource", if (forest) woods else midnight)
-            back(android.R.id.background, R.drawable.widget_panel, R.drawable.widget_panel_forest)
-            back(R.id.widget_water, R.drawable.widget_button_main, R.drawable.widget_button_main_forest)
-            back(R.id.widget_workout, R.drawable.widget_button, R.drawable.widget_button_forest)
+            val (panel, main, plain) = when (Pixel.look) {
+                Look.MIDNIGHT -> Triple(R.drawable.widget_panel, R.drawable.widget_button_main, R.drawable.widget_button)
+                Look.FOREST -> Triple(R.drawable.widget_panel_forest, R.drawable.widget_button_main_forest, R.drawable.widget_button_forest)
+                Look.WHITE -> Triple(R.drawable.widget_panel_white, R.drawable.widget_button_main_white, R.drawable.widget_button_white)
+                Look.BLACK -> Triple(R.drawable.widget_panel_black, R.drawable.widget_button_main_black, R.drawable.widget_button_black)
+            }
+            fun back(id: Int, drawable: Int) = v.setInt(id, "setBackgroundResource", drawable)
+            back(android.R.id.background, panel); back(R.id.widget_water, main); back(R.id.widget_workout, plain)
             val art = WidgetArt(context, scale)
             val a = arrange(b, w, h, art.fontScale, art::measure)
             val (px, py) = paddingOf(w, h, a.airy)
@@ -159,7 +162,7 @@ class PlannerWidget : AppWidgetProvider() {
 
             val max = (if (form == Form.SHORT) SIDE else (w - 2 * px - GAP) / 2) - 8
             val roomy = max >= 78
-            v.setImageViewBitmap(R.id.widget_water, art.button(Sprite.POTION, if (roomy) "+${b.cupMl} ml" else "+", max))
+            v.setImageViewBitmap(R.id.widget_water, art.button(Sprite.POTION, if (roomy) "+${b.cupMl} ml" else "+", max, (if (Pixel.look.mono) Pixel.Background else Pixel.Text).toArgb()))
             v.setContentDescription(R.id.widget_water, tr("Add ${b.cupMl} ml of water", "Dodaj ${b.cupMl} ml wody"))
             v.setOnClickPendingIntent(R.id.widget_water, broadcast(context, DayResultsReceiver.WATER, 14))
             val workout = if (!roomy) "" else if (b.workoutDone) tr("Trained", "Gotowe") else tr("Workout", "Trening")
@@ -231,8 +234,7 @@ private class WidgetArt(context: Context, private val scale: Float) {
     }
 
     /** Icon and label, as wide as they are; the background is a drawable. */
-    fun button(icon: Sprite, label: String, max: Float): Bitmap {
-        val ink = Pixel.Text.toArgb()
+    fun button(icon: Sprite, label: String, max: Float, ink: Int = Pixel.Text.toArgb()): Bitmap {
         if (label.isEmpty()) return picture(20f, 24f, listOf(Op.Icon(2f, 4f, icon, 16f, ink)), metrics.density)
         var size = 14f * fontScale.coerceIn(0.85f, 1.3f)
         while (size > 10 && measure(label, size, 600) > max - 25) size -= 0.5f

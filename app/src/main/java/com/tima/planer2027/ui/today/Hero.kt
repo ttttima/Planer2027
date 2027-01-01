@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.tima.planer2027.ui.pixel.Look
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelScene
 import com.tima.planer2027.ui.pixel.Scene
@@ -96,7 +97,8 @@ private fun Snowfall(scroll: ScrollState, modifier: Modifier) {
             }
         }
     }
-    val color = Pixel.Text
+    // White flakes would be lost on white.
+    val color = if (Pixel.look == Look.WHITE) Pixel.TextMuted else Pixel.Text
     Canvas(modifier) {
         val u = Pixel.Unit.toPx(); val t = time / ROUND_S
         for (f in flakes) {

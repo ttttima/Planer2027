@@ -2,7 +2,6 @@ package com.tima.planer2027.track
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +27,7 @@ import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelPanel
 import com.tima.planer2027.ui.pixel.PixelTheme
+import com.tima.planer2027.ui.pixel.systemBars
 import com.tima.planer2027.ui.pixel.ScreenHeader
 import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
@@ -37,7 +37,7 @@ import com.tima.planer2027.ui.pixel.atmosphere
 class HealthRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        enableEdgeToEdge(systemBars(), systemBars())
         setContent { PixelTheme { Rationale(::finish) } }
     }
 }

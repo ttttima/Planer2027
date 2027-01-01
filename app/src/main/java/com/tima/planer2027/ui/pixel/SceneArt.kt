@@ -37,12 +37,23 @@ internal object SceneArt {
         return Fit(scale, max((w + scale - 1) / scale, 96), max((h + scale - 1) / scale, MIN_HEIGHT))
     }
 
-    fun render(scene: Scene, w: Int, h: Int, look: Look = Look.MIDNIGHT): IntArray = Painter(scene, w, h, look).paint()
+    fun render(scene: Scene, w: Int, h: Int, look: Look = Look.MIDNIGHT): IntArray {
+        val px = Painter(scene, w, h, look).paint()
+        if (look.mono) { val star = Dye(look).star; for (i in px.indices) px[i] = grey(px[i], look, star) }
+        return px
+    }
+
+    /** The monochrome looks are the purple picture in greys, for WHITE turned over like a negative. [star] stays one of a kind, to twinkle. */
+    private fun grey(c: Int, look: Look, star: Int): Int {
+        val light = ((c shr 16 and 255) * 30 + (c shr 8 and 255) * 59 + (c and 255) * 11) / 100
+        val g = (if (look == Look.WHITE) 250 - light * 11 / 20 else light) and 0xFE
+        return rgb(g shl 16 or (g shl 8) or if (c == star) g + 1 else g)
+    }
 
     /** What moves on top of the picture [base]: twinkling stars, drifting snow, petals and fireflies. Frame 0 is the still picture. */
     class Motion(private val scene: Scene, base: IntArray, private val w: Int, private val h: Int, private val look: Look = Look.MIDNIGHT) {
         private val dye = Dye(look)
-        private val stars = base.indices.filter { base[it] == dye.star }
+        private val stars = (if (look.mono) grey(dye.star, look, dye.star) else dye.star).let { star -> base.indices.filter { base[it] == star } }
 
         fun frame(frame: Int): List<Spark> {
             val r = Random(scene.ordinal * 31 + 7)
@@ -62,7 +73,7 @@ internal object SceneArt {
                 }
                 else -> Unit
             }
-            return out
+            return if (look.mono) out.map { Spark(it.x, it.y, grey(it.color, look, 0)) } else out
         }
     }
 
@@ -78,6 +89,8 @@ private fun ramp(vararg c: Int) = IntArray(c.size) { rgb(c[it]) }
 /** What one [look] is painted with. */
 private class Dye(look: Look) {
     private val forest = look == Look.FOREST
+    /** WHITE is a negative: a dark moon comes out bright. */
+    private val dark = if (look == Look.WHITE) ramp(0x3A3A3A, 0x282828, 0x181818, 0x0A0A0A, 0x000000) else null
     private fun pick(midnight: IntArray, woods: IntArray) = if (forest) woods else midnight
     private fun pick(midnight: Int, woods: Int) = rgb(if (forest) woods else midnight)
 
@@ -97,10 +110,10 @@ private class Dye(look: Look) {
     val snowFar = pick(0x8C6CAE, 0x7B9B84)
     val petal = pick(0xE59CC8, 0xF0CDBB)
     val petalFar = pick(0x9A4F92, 0x9C7464)
-    val moon = pick(ramp(0x8D64AC, 0xB18FCB, 0xCFB6E2, 0xE6D6F2, 0xF6EEFB), ramp(0x8C9A74, 0xB2BD94, 0xD2D8B4, 0xE9EBD0, 0xF9F9E8))
-    val roseMoon = pick(ramp(0x9A5FA4, 0xC48BC2, 0xDFB2D6, 0xF0D2E6, 0xFBEDF5), moon)
-    val harvest = pick(ramp(0x9C5A80, 0xC57F80, 0xDFA287, 0xF0C39A, 0xFADDB8), ramp(0x9A7844, 0xC49B5C, 0xDFBC7E, 0xF0D69E, 0xFBECC6))
-    val fogMoon = pick(ramp(0x7A5A98, 0x9478AE, 0xAA90C0, 0xBFA8D2, 0xD0BEDF), ramp(0x6A8270, 0x859B88, 0x9EB19F, 0xB5C5B4, 0xCBD7C9))
+    val moon = dark ?: pick(ramp(0x8D64AC, 0xB18FCB, 0xCFB6E2, 0xE6D6F2, 0xF6EEFB), ramp(0x8C9A74, 0xB2BD94, 0xD2D8B4, 0xE9EBD0, 0xF9F9E8))
+    val roseMoon = dark ?: pick(ramp(0x9A5FA4, 0xC48BC2, 0xDFB2D6, 0xF0D2E6, 0xFBEDF5), moon)
+    val harvest = dark ?: pick(ramp(0x9C5A80, 0xC57F80, 0xDFA287, 0xF0C39A, 0xFADDB8), ramp(0x9A7844, 0xC49B5C, 0xDFBC7E, 0xF0D69E, 0xFBECC6))
+    val fogMoon = dark ?: pick(ramp(0x7A5A98, 0x9478AE, 0xAA90C0, 0xBFA8D2, 0xD0BEDF), ramp(0x6A8270, 0x859B88, 0x9EB19F, 0xB5C5B4, 0xCBD7C9))
     /** From the foot of the curtain to its top. */
     val aurora = pick(ramp(0xBBA8F4, 0x9C80E6, 0x8C58CE, 0x9844B4, 0x8C3490), ramp(0xB6F7C4, 0x74E39B, 0x45C184, 0x2D9A80, 0x276F72))
     val trail = pick(ramp(0x3C2061, 0x5F348A, 0x8C5EB0, 0xBC96D6, 0xE6D6F5), ramp(0x24492E, 0x3E7047, 0x6F9A70, 0xAFCBA4, 0xEAF2DC))

@@ -159,6 +159,7 @@ internal class ButtonColors(val fill: Color, val edge: Color, val ink: Color)
 /** [warmth] 1 is pressed. */
 internal fun buttonColors(kind: ButtonKind, enabled: Boolean, warmth: Float = 0f): ButtonColors = when {
     !enabled -> ButtonColors(Pixel.Card, Pixel.Border, DisabledInk)
+    kind == ButtonKind.PRIMARY && Pixel.look.mono -> lerp(Pixel.Text, Pixel.TextSoft, warmth * 0.5f).let { ButtonColors(it, it, Pixel.Background) }
     kind == ButtonKind.PRIMARY -> ButtonColors(lerp(Pixel.Primary, Pixel.Royal, warmth), lerp(Pixel.Royal, Pixel.Light, 0.2f + warmth * 0.4f), Pixel.Text)
     kind == ButtonKind.SECONDARY -> ButtonColors(lerp(Pixel.Elevated, Pixel.Deep, warmth * 0.5f), lerp(Pixel.Border, Pixel.Light, 0.25f + warmth * 0.35f), Lavender)
     else -> ButtonColors(lerp(Pixel.Card, Pixel.Danger, 0.14f + warmth * 0.12f), lerp(Pixel.Border, Pixel.Danger, 0.5f + warmth * 0.3f), lerp(Pixel.Danger, Pixel.Text, 0.45f))
@@ -170,7 +171,7 @@ fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val look = buttonColors(kind, enabled, if (enabled) touch.warmth() else 0f)
     val fill = calm(look.fill)
     // Light falls on the upper edge of a filled button, barely.
-    val shine = if (enabled && kind == ButtonKind.PRIMARY) lerp(fill, Pixel.Royal, 0.6f) else fill
+    val shine = if (enabled && kind == ButtonKind.PRIMARY && !Pixel.look.mono) lerp(fill, Pixel.Royal, 0.6f) else fill
     Row(
         modifier.heightIn(min = 48.dp).background(Brush.verticalGradient(listOf(shine, fill)), Round.Control)
             .border(1.dp, calm(look.edge), Round.Control).focusRing(touch, Round.Control)
@@ -257,7 +258,7 @@ fun PixelSwitchRow(title: String, subtitle: String?, checked: Boolean, onChecked
 
 /** A slim progress bar whose end dissolves into pixels. [fraction] null: no data, an empty track. */
 @Composable
-fun PixelBar(fraction: Float?, modifier: Modifier = Modifier, color: Color = Pixel.Primary) {
+fun PixelBar(fraction: Float?, modifier: Modifier = Modifier, color: Color = if (Pixel.look.mono) Pixel.Light else Pixel.Primary) {
     Spacer(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Track).drawWithCache {
         // Whole device pixels, or the squares would blur.
         val u = (size.height / BarArt.ROWS).toInt().coerceAtLeast(1)
@@ -325,7 +326,7 @@ fun ScoreEmblem(score: Int?, modifier: Modifier = Modifier) {
             val square = pitch * 0.76f
             for (i in 0 until EmblemArt.COLUMNS) {
                 val rows = EmblemArt.column(i, score)
-                val color = lerp(Pixel.Primary, Pixel.Pink, i / (EmblemArt.COLUMNS - 1f))
+                val color = lerp(if (Pixel.look.mono) Pixel.ControlEdge else Pixel.Primary, Pixel.Pink, i / (EmblemArt.COLUMNS - 1f))
                 rotate((i + 0.5f) * 360f / EmblemArt.COLUMNS) {
                     for (r in 0 until EmblemArt.ROWS) {
                         val lit = rows shr r and 1 == 1
@@ -426,4 +427,4 @@ fun Modifier.atmosphere(): Modifier = drawWithCache {
     onDrawBehind { drawImage(image, dstSize = IntSize(w * u, h * u), filterQuality = FilterQuality.None) }
 }
 internal val BackdropGlow get() = lerp(Pixel.Background, Pixel.Primary, 0.26f)
-internal val BackdropWhisper get() = lerp(Pixel.Background, Pixel.Accent, 0.1f)
+internal val BackdropWhisper get() = lerp(Pixel.Background, Pixel.Accent, if (Pixel.look.mono) 0.05f else 0.1f)

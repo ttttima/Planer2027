@@ -4,7 +4,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -34,6 +33,7 @@ import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelScene
 import com.tima.planer2027.ui.pixel.PixelTheme
+import com.tima.planer2027.ui.pixel.systemBars
 import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.ui.today.rememberMinute
 
@@ -41,7 +41,7 @@ import com.tima.planer2027.ui.today.rememberMinute
 class AlarmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        enableEdgeToEdge(systemBars(), systemBars())
         // The manifest says the same, but only from Android 8.1 on.
         @Suppress("DEPRECATION")
         if (Build.VERSION.SDK_INT < 27) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)

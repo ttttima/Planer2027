@@ -69,7 +69,8 @@ object Sprites {
      * sprite also works as an alpha-only notification icon.
      */
     fun bitmap(s: Sprite, scale: Int, tint: Int? = null): Bitmap {
-        val px = pixels(s).let { if (tint == null) it else SpriteArt.tinted(it, tint) }
+        // Tinting reads light as opaque, which the dark lines of the white look would turn around.
+        val px = if (tint == null) pixels(s) else SpriteArt.tinted(pixels(s, if (Pixel.look == Look.WHITE) Look.MIDNIGHT else Pixel.look), tint)
         val k = scale.coerceAtLeast(1)
         return Bitmap.createScaledBitmap(Bitmap.createBitmap(px, 16, 16, Bitmap.Config.ARGB_8888), 16 * k, 16 * k, false)
     }
