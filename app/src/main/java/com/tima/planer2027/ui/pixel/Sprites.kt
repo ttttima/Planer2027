@@ -65,8 +65,8 @@ object Sprites {
     fun pixels(s: Sprite): IntArray = decoded[s.ordinal] ?: SpriteArt.decode(s).also { decoded[s.ordinal] = it }
 
     /**
-     * For the widget and notifications. Scaled without smoothing. [tint] recolours it to shades of that colour and drops the
-     * dark outline, so a tinted sprite also works as an alpha-only notification icon.
+     * For the widget and notifications. Scaled without smoothing. [tint] makes it one colour with see-through fills, so a tinted
+     * sprite also works as an alpha-only notification icon.
      */
     fun bitmap(s: Sprite, scale: Int, tint: Int? = null): Bitmap {
         val px = pixels(s).let { if (tint == null) it else SpriteArt.tinted(it, tint) }

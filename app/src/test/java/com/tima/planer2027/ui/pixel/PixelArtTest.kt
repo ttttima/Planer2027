@@ -10,7 +10,9 @@ import org.junit.Test
 class PixelArtTest {
     @Test fun `every sprite is drawn and different`() {
         val all = Sprite.entries.map { SpriteArt.decode(it) }
-        all.forEachIndexed { i, px -> assertTrue("${Sprite.entries[i]}", px.size == 256 && px.count { it != 0 } > 50) }
+        // Signs are thin lines, pictures fill their square.
+        val signs = setOf(Sprite.PLUS, Sprite.MINUS, Sprite.CHECK, Sprite.CROSS, Sprite.LEFT, Sprite.RIGHT, Sprite.EDIT)
+        all.forEachIndexed { i, px -> assertTrue("${Sprite.entries[i]}", px.size == 256 && px.count { it != 0 } > if (Sprite.entries[i] in signs) 18 else 50) }
         assertEquals(all.size, all.map { it.toList() }.toSet().size)
     }
 
