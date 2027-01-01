@@ -2,32 +2,16 @@ package com.tima.planer2027.update
 
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -46,9 +29,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.BuildConfig
 import com.tima.planer2027.R
-
-// Every colour, shape and text style here comes from MaterialTheme, so the update screens
-// look like the rest of the app, in its light and its dark theme.
+import com.tima.planer2027.ui.pixel.ButtonKind
+import com.tima.planer2027.ui.pixel.Pixel
+import com.tima.planer2027.ui.pixel.PixelBar
+import com.tima.planer2027.ui.pixel.PixelButton
+import com.tima.planer2027.ui.pixel.PixelIcon
+import com.tima.planer2027.ui.pixel.PixelPanel
+import com.tima.planer2027.ui.pixel.PixelSwitchRow
+import com.tima.planer2027.ui.pixel.Sprite
 
 /**
  * For the app's first screen: checks once a day and draws nothing at all unless there is a new
@@ -66,19 +54,15 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
 fun UpdateSettings(modifier: Modifier = Modifier) {
     val updater = Updater.get(LocalContext.current)
     val auto by updater.autoCheck.collectAsStateWithLifecycle()
-    Column(modifier) {
-        ListItem(
-            modifier = Modifier.toggleable(value = auto, role = Role.Switch, onValueChange = updater::setAutoCheck),
-            headlineContent = { Text(stringResource(R.string.update_auto)) },
-            supportingContent = { Text(stringResource(R.string.update_auto_sub)) },
-            trailingContent = { Switch(checked = auto, onCheckedChange = null) },
+    val state by updater.state.collectAsStateWithLifecycle()
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        PixelSwitchRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_sub), auto, updater::setAutoCheck)
+        Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist)
+        PixelButton(
+            stringResource(R.string.update_check), updater::check, Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
+            enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
         )
-        ListItem(
-            modifier = Modifier.clickable { updater.check() },
-            headlineContent = { Text(stringResource(R.string.update_check)) },
-            supportingContent = { Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME)) },
-        )
-        UpdateCard(showOutcome = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        UpdateCard(showOutcome = true)
     }
 }
 
@@ -89,21 +73,13 @@ fun UpdateCard(showOutcome: Boolean, modifier: Modifier = Modifier) {
     val state by updater.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { updater.resumeAfterPermission() }
     val visible = state !is UpdateState.Idle && (showOutcome || state.isActionable)
-    // Keep drawing the last state while the card fades out.
+    // Keep drawing the last state while the card folds away.
     var shown by remember { mutableStateOf(state) }
     if (visible) shown = state
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Card(
-            Modifier.fillMaxWidth().animateContentSize(),
-            colors = if (shown.isActionable) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            else CardDefaults.cardColors(),
-        ) {
-            Column(Modifier.padding(16.dp)) { UpdateCardContent(shown, updater) }
+    AnimatedVisibility(visible, modifier, enter = expandVertically(), exit = shrinkVertically()) {
+        val accent = if (shown is UpdateState.Failed) Pixel.Blood else if (shown.isActionable) Pixel.Gold else Pixel.Edge
+        PixelPanel(Modifier.fillMaxWidth(), accent) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { UpdateCardContent(shown, updater) }
         }
     }
 }
@@ -113,75 +89,66 @@ private fun UpdateCardContent(state: UpdateState, updater: Updater) {
     val context = LocalContext.current
     when (state) {
         UpdateState.Idle -> Unit
-        UpdateState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.update_checking))
-        }
+        UpdateState.Checking -> Heading(Sprite.HOURGLASS, stringResource(R.string.update_checking))
         is UpdateState.UpToDate -> Text(
             if (state.latestTag == null) stringResource(R.string.update_none_found)
             else stringResource(R.string.update_latest, state.latestTag.removePrefix("v")),
-            style = MaterialTheme.typography.bodyMedium,
         )
         is UpdateState.Available -> {
             NewVersion(state.release)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { updater.downloadAndInstall(state.release) }) { Text(stringResource(R.string.update_now)) }
+            PixelButton(stringResource(R.string.update_now), { updater.downloadAndInstall(state.release) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Downloading -> {
-            Text(stringResource(R.string.update_downloading, state.release.versionName), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
+            Heading(Sprite.RAVEN, stringResource(R.string.update_downloading, state.release.versionName))
             DownloadProgress(state.progress, state.release.apkSize)
         }
-        is UpdateState.Installing -> Text(
-            stringResource(R.string.update_installing, state.release.versionName),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        is UpdateState.Installing -> {
+            Text(stringResource(R.string.update_installing, state.release.versionName))
+            val confirm by updater.confirmation.collectAsStateWithLifecycle()
+            if (confirm != null) PixelButton(stringResource(R.string.update_confirm), updater::showConfirmation, Modifier.fillMaxWidth())
+        }
         is UpdateState.NeedsInstallPermission -> {
             NewVersion(state.release)
-            Spacer(Modifier.height(8.dp))
             val appName = remember { context.applicationInfo.loadLabel(context.packageManager).toString() }
-            Text(stringResource(R.string.update_permission, appName), style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { context.startActivity(updater.installPermissionIntent()) }) { Text(stringResource(R.string.update_allow)) }
+            Text(stringResource(R.string.update_permission, appName))
+            PixelButton(stringResource(R.string.update_allow), { context.startActivity(updater.installPermissionIntent()) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Failed -> {
-            Text(stringResource(state.message, state.detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { state.release?.let(updater::downloadAndInstall) ?: updater.check() }) {
-                Text(stringResource(R.string.update_retry))
-            }
+            Text(stringResource(state.message, state.detail), color = Pixel.Blood)
+            PixelButton(
+                stringResource(R.string.update_retry), { state.release?.let(updater::downloadAndInstall) ?: updater.check() },
+                Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
+            )
         }
     }
+}
+
+@Composable
+private fun Heading(icon: Sprite, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    PixelIcon(icon, null, size = 24.dp)
+    Spacer(Modifier.width(8.dp))
+    Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 private fun NewVersion(release: ReleaseInfo) {
-    Text(stringResource(R.string.update_new_version, release.versionName), style = MaterialTheme.typography.titleMedium)
+    Heading(Sprite.SCROLL, stringResource(R.string.update_new_version, release.versionName))
     if (release.apkSize > 0) {
-        Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
     }
-    if (release.notes.isNotBlank()) {
-        Spacer(Modifier.height(6.dp))
-        Text(release.notes, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis)
-    }
+    if (release.notes.isNotBlank()) Text(release.notes, maxLines = 6, overflow = TextOverflow.Ellipsis)
 }
 
 /** A progress bar with "45% of 2.4 MB" under it; [progress] is null while the size is unknown. */
 @Composable
-internal fun DownloadProgress(progress: Float?, bytes: Long) {
-    if (progress == null) {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-        return
-    }
-    val shown by animateFloatAsState(progress, label = "download")
-    LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(4.dp))
+private fun DownloadProgress(progress: Float?, bytes: Long) {
+    PixelBar(progress, color = Pixel.Gold)
     Text(
-        stringResource(R.string.update_progress, (progress * 100).toInt(), sizeText(bytes)),
-        style = MaterialTheme.typography.bodySmall,
+        if (progress == null) stringResource(R.string.update_progress_unknown)
+        else stringResource(R.string.update_progress, (progress * 100).toInt(), sizeText(bytes)),
+        style = MaterialTheme.typography.bodySmall, color = Pixel.Mist,
     )
 }
 
 @Composable
-internal fun sizeText(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+private fun sizeText(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
