@@ -176,6 +176,9 @@ class TrackTest {
         assertTrue("under trees", openSky(SkyView(28f, 5, 25f), true))
         assertFalse("inside", openSky(SkyView(18f, 0), true))
         assertTrue("before the first fix", openSky(SkyView(39f, 0), false))
+        assertTrue("number of satellites not reported", openSky(SkyView(32f, 0, 5f), false))
+        assertFalse("too few satellites", openSky(SkyView(32f, 3, 5f), false))
+        assertFalse("not reported, weak signal", openSky(SkyView(22f, 0, 5f), true))
         assertEquals(35f, signalOf(listOf(10f, 20f, 30f, 35f, 35f, 40f)), 0f)
         assertEquals(0f, signalOf(listOf(40f, 40f, 40f)), 0f)
     }

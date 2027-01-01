@@ -228,7 +228,9 @@ class OutdoorService : Service() {
             view()?.let { Look(it, fix) }
         } finally {
             // Stopping can hang in the location service for good, so the result does not wait for it.
-            receiverHandler.post { runCatching { locations.removeUpdates(place); locations.unregisterGnssStatusCallback(sky) } }
+            // One after the other: stopping both at once can lock up Android's location service, and then the whole phone.
+            receiverHandler.post { runCatching { locations.unregisterGnssStatusCallback(sky) } }
+            receiverHandler.postDelayed({ runCatching { locations.removeUpdates(place) } }, 500)
         }
     }
 

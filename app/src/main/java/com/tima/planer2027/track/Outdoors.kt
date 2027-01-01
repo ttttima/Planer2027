@@ -9,7 +9,10 @@ internal enum class Place(val outdoors: Boolean) { INDOORS(false), OUTDOORS(true
  * What the satellite receiver saw. [signal]: average C/N0 in dB-Hz of the 4 strongest satellites, 0 with fewer than 4.
  * [used]: satellites in the fix. [accuracy] in metres and [speed] in m/s (the median of the look) are null without a fix.
  */
-internal data class SkyView(val signal: Float, val used: Int, val accuracy: Float? = null, val speed: Float? = null)
+internal data class SkyView(val signal: Float, val used: Int, val accuracy: Float? = null, val speed: Float? = null) {
+    /** A fix made of no satellites does not exist: some receivers just do not report the number. */
+    fun uses(atLeast: Int) = used >= atLeast || used == 0 && accuracy != null
+}
 
 /** 10 km/h: nobody walks that fast, so it is a car, bus, train or bike. */
 internal const val RIDE_SPEED = 10 / 3.6f
@@ -47,7 +50,7 @@ internal fun placeOf(view: SkyView, before: Place?, steps: Long?, rode: Boolean,
     // Nobody leaves a building without a step: a strong signal is then only a window.
     if (before == Place.INDOORS && steps == 0L && !moving) return Place.INDOORS
     // Steps and walking speed together prove the walk, so a phone deep in a bag may hear the sky less well.
-    if (moving && steps != null && steps >= REAL_STEPS && view.signal >= 25f && view.used >= 4 && (view.accuracy ?: 99f) <= 30f) return Place.WALKING
+    if (moving && steps != null && steps >= REAL_STEPS && view.signal >= 25f && view.uses(4) && (view.accuracy ?: 99f) <= 30f) return Place.WALKING
     return when {
         !openSky(view, before?.outdoors == true) -> Place.INDOORS
         moving && steps != 0L -> Place.WALKING
@@ -61,8 +64,8 @@ internal fun placeOf(view: SkyView, before: Place?, steps: Long?, rode: Boolean,
  */
 internal fun openSky(view: SkyView, wasOutdoors: Boolean): Boolean {
     val accuracy = view.accuracy ?: return view.signal >= 35f
-    return if (wasOutdoors) view.signal >= 27f && view.used >= 4 && accuracy <= 30f
-    else view.signal >= 30f && view.used >= 5 && accuracy <= 20f
+    return if (wasOutdoors) view.signal >= 27f && view.uses(4) && accuracy <= 30f
+    else view.signal >= 30f && view.uses(5) && accuracy <= 20f
 }
 
 /** The middle value, which a single wild fix cannot move; null with fewer than 3. */
