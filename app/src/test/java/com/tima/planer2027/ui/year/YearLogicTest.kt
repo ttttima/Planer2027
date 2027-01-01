@@ -8,6 +8,7 @@ import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -57,11 +58,34 @@ class YearLogicTest {
         assertEquals(5, calendarWeeks(YearMonth.of(2027, 1)).size)
     }
 
+    @Test fun `every pixel of the year is its own square and is found by touch`() {
+        // A small phone, a big one, and a wide window.
+        for (g in listOf(YearGrid(296, 3, 16, 20, 16), YearGrid(911, 3, 42, 60, 42), YearGrid(1312, 6, 32, 40, 32))) {
+            val days = generateSequence(d(1, 1)) { it.plusDays(1) }.takeWhile { it.year == 2027 }.toList()
+            assertEquals(365, days.map { g.x(it) to g.y(it) }.toSet().size)
+            days.forEach {
+                assertEquals(it, g.day(g.x(it) + 0.5f, g.y(it) + 0.5f))
+                assertEquals(it, g.day(g.x(it) + g.cell - 0.5f, g.y(it) + g.cell - 0.5f))
+            }
+            assertTrue(days.all { g.x(it) >= 0 && g.x(it) + g.cell <= g.width() && g.y(it) + g.cell <= g.height })
+            assertTrue(g.left(2) - g.left(1) > g.monthWidth)
+        }
+    }
+    private fun YearGrid.width() = left(columns) + monthWidth
+
     @Test fun `touches outside the cells go to the nearest day`() {
-        assertEquals(d(2, 28), heatmapDay(305f, 25f, 10f, 20f))
-        assertEquals(d(1, 1), heatmapDay(-4f, -4f, 10f, 20f))
-        assertEquals(d(12, 31), heatmapDay(999f, 999f, 10f, 20f))
-        assertEquals(d(3, 5), heatmapDay(41f, 41f, 10f, 20f))
+        val g = YearGrid(296, 3, 16, 20, 16)
+        assertEquals(d(1, 1), g.day(-4f, -4f))
+        assertEquals(d(12, 31), g.day(999f, 9999f))
+        // The empty cells before the first and after the last of a month, and the space between two months.
+        assertEquals(d(1, 1), g.day(g.left(1) + 1f, g.top(1) + 21f))
+        assertEquals(d(12, 31), g.day(g.left(12) + g.monthWidth - 1f, g.y(d(12, 31)) + 1f))
+        assertEquals(d(1, 10), g.day(g.left(1) + g.monthWidth + 1f, g.y(d(1, 10)) + 1f))
+        assertEquals(d(2, 8), g.day(g.left(2) - 1f, g.y(d(2, 8)) + 1f))
+    }
+
+    @Test fun `gallery rows are full at every width`() {
+        assertEquals(listOf(2, 2, 3, 4, 4, 3), listOf(360 to 1f, 360 to 1.3f, 600 to 1f, 720 to 1f, 1280 to 0.85f, 1280 to 1.3f).map { galleryColumns(it.first, it.second) })
     }
 
     @Test fun `month summary averages only known days of that month up to today`() {
@@ -90,7 +114,7 @@ class YearLogicTest {
         assertNull(change(5, null, "January", format = ::minutesText))
     }
 
-    @Test fun `open quests are split at today`() {
+    @Test fun `open tasks are split at today`() {
         fun t(id: Long, date: LocalDate, done: Boolean = false) = Task(id, date, "q$id", done)
         val days = mapOf(
             day(d(4, 30), tasks = listOf(t(9, d(4, 30)))),
@@ -98,7 +122,7 @@ class YearLogicTest {
             day(d(5, 4), tasks = listOf(t(1, d(5, 4)))),
             day(d(5, 5), tasks = listOf(t(2, d(5, 5)), t(4, d(5, 5), true))),
         )
-        val (next, missed) = openQuests(YearMonth.of(2027, 5), days, d(5, 5))
+        val (next, missed) = openTasks(YearMonth.of(2027, 5), days, d(5, 5))
         assertEquals(listOf(2L, 3L), next.map { it.id })
         assertEquals(listOf(1L), missed.map { it.id })
         assertEquals(27, plannableDays(YearMonth.of(2027, 5), d(5, 5)).size)
