@@ -1,14 +1,17 @@
 package com.tima.planer2027.ui.journal
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,12 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.data.JournalEntry
 import com.tima.planer2027.data.PLAN_YEAR
@@ -53,19 +64,23 @@ import com.tima.planer2027.planer
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.dateText
+import com.tima.planer2027.ui.pixel.Lavender
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelIcon
 import com.tima.planer2027.ui.pixel.PixelIconButton
 import com.tima.planer2027.ui.pixel.PixelPanel
+import com.tima.planer2027.ui.pixel.PixelScene
 import com.tima.planer2027.ui.pixel.PixelTextField
+import com.tima.planer2027.ui.pixel.Round
+import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.ui.pixel.ScreenHeader
 import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** "Grimoire": everything learned, newest first. */
+/** Everything learned, newest first. */
 @Composable
 fun JournalScreen(nav: Nav) {
     val app = LocalContext.current.planer
@@ -85,18 +100,19 @@ fun JournalScreen(nav: Nav) {
     val memory = remember(entries, today) { memoryOf(entries, today) }
     val streak = remember(entries, today) { learningStreak(entries, today) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item("title") { ScreenHeader("Grimoire", null) }
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(start = Side, end = Side, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item("title") { ScreenHeader("Journal", null) }
 
         if (!searching && (draft.isNotBlank() || entries.none { it.date == promptDay && it.learned.isNotBlank() })) item("prompt") {
             PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Primary) {
                 SectionHeader(if (promptDay == today) "What did you learn today?" else "What did you learn on ${dateText(promptDay)}?", icon = Sprite.QUILL)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 PixelTextField(
                     draft, { draft = it; draftDay = if (it.isBlank()) null else draftDay ?: today.toEpochDay() }, "One thing worth keeping",
                     minLines = 3, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 PixelButton(
                     "Write it down",
                     {
@@ -111,21 +127,26 @@ fun JournalScreen(nav: Nav) {
         }
 
         if (entries.isEmpty()) {
-            item("empty") { Empty(Sprite.BOOK, "An unwritten book", "Each day you can keep one thing you learned. Written here or at the day results, it stays in this book.") }
+            item("empty") { 
+                Empty("Your journal is empty", "Keep one thing you learned each day. Written here or in the day results, it stays in your journal.") {
+                    PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(148.dp).clip(Round.Card))
+                }
+             }
             return@LazyColumn
         }
 
         item("counts") {
             val learned = entries.count { it.learned.isNotBlank() }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Count("$learned", if (learned == 1) "day with a lesson" else "days with a lesson", Sprite.SCROLL, Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 8.dp)) {
+                Count("$learned", if (learned == 1) "day with a lesson" else "days with a lesson", Sprite.BOOK, Modifier.weight(1f))
+                Box(Modifier.padding(horizontal = 16.dp).width(1.dp).fillMaxHeight().background(Pixel.Border))
                 Count("$streak", if (streak == 1) "day in a row" else "days in a row", Sprite.FLAME, Modifier.weight(1f))
             }
         }
         item("search") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelTextField(
-                    query, { query = it }, "Search the book", Modifier.weight(1f),
+                    query, { query = it }, "Search your journal", Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 )
                 if (query.isNotEmpty()) PixelIconButton(Sprite.CROSS, "Clear search", { query = "" })
@@ -133,27 +154,52 @@ fun JournalScreen(nav: Nav) {
         }
         if (searching) {
             val n = groups.sumOf { it.entries.size }
-            if (n == 0) item("none") { Empty(Sprite.RAVEN, "No such spell", "Nothing in the book matches \"${query.trim()}\".") }
+            if (n == 0) item("none") { Empty("No matches", "Nothing in your journal matches \"${query.trim()}\".") { PixelIcon(Sprite.BOOK, null, size = 48.dp) } }
             else item("found") { Text(if (n == 1) "1 day found" else "$n days found", color = Pixel.TextSoft, style = MaterialTheme.typography.bodyMedium) }
         } else if (memory != null) item("memory") {
             val e = memory.entry
-            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Accent, onClick = { nav.open(destOf(e.date)) }) {
-                SectionHeader("A memory", icon = Sprite.CANDLE)
+            PixelPanel(Modifier.fillMaxWidth(), onClick = { nav.open(destOf(e.date)) }) {
+                SectionHeader("A memory", icon = Sprite.HOURGLASS)
                 Text((if (memory.monthAgo) "About a month ago, " else "") + fullDate(e.date), color = Pixel.TextSoft, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(4.dp))
-                Text(e.learned.trim(), style = MaterialTheme.typography.bodyLarge, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
+                Text(e.learned.trim(), style = reading(), maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
 
         groups.forEach { group ->
-            stickyHeader("month ${group.month}") {
-                Row(Modifier.fillMaxWidth().background(Pixel.Background).padding(vertical = 6.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(group.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = Pixel.Light)
-                    Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
-                }
+            stickyHeader(monthKey(group)) {
+                MonthHeader(group, list)
             }
             items(group.entries, key = { it.date.toEpochDay() }) { EntryCard(it, query) { nav.open(destOf(it.date)) } }
         }
+    }
+}
+
+private val Side = 16.dp
+private fun monthKey(group: MonthSection) = "month ${group.month}"
+
+/** Comfortable lines for the texts people come here to read. */
+@Composable
+private fun reading() = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp)
+
+/** Gets a surface only while entries scroll under it, so that it does not cut a strip out of the backdrop. */
+@Composable
+private fun MonthHeader(group: MonthSection, list: LazyListState) {
+    val key = monthKey(group)
+    val stuck by remember(list, key) { derivedStateOf { list.layoutInfo.visibleItemsInfo.any { it.key == key && it.offset <= 0 } && list.canScrollBackward } }
+    val fill by animateColorAsState(if (stuck) Pixel.BackgroundSoft else Pixel.BackgroundSoft.copy(alpha = 0f), tween(150), label = "month")
+    val line by animateColorAsState(if (stuck) Pixel.Border else Pixel.Border.copy(alpha = 0f), tween(150), label = "line")
+    Row(
+        Modifier.fillMaxWidth().drawBehind {
+            val out = Side.toPx(); val wide = size.width + 2 * out
+            drawRect(fill, Offset(-out, 0f), Size(wide, size.height))
+            drawRect(line, Offset(-out, size.height - 1.dp.toPx()), Size(wide, 1.dp.toPx()))
+        }.heightIn(min = 48.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(group.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.width(12.dp))
+        Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
     }
 }
 
@@ -171,22 +217,23 @@ private fun EntryCard(entry: JournalEntry, query: String, onOpen: () -> Unit) {
     val full = open || query.isNotBlank()
     PixelPanel(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(marked(fullDate(entry.date), query), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Light)
-            Spacer(Modifier.width(8.dp))
+            Text(marked(fullDate(entry.date), query), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = Pixel.TextSoft)
+            Spacer(Modifier.width(12.dp))
             ScoreBadge(entry.score)
         }
         if (entry.learned.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Clipped(entry.learned, query, if (full) Int.MAX_VALUE else 5, MaterialTheme.typography.bodyLarge, Pixel.Text) { if (!full) learnedCut = it }
+            Spacer(Modifier.height(8.dp))
+            Clipped(entry.learned, query, if (full) Int.MAX_VALUE else 5, reading(), Pixel.Text) { if (!full) learnedCut = it }
         }
         if (entry.note.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text("Note", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+            Spacer(Modifier.height(12.dp))
+            Text("Note", style = MaterialTheme.typography.labelMedium, color = Lavender)
+            Spacer(Modifier.height(2.dp))
             Clipped(entry.note, query, if (full) Int.MAX_VALUE else 3, MaterialTheme.typography.bodyMedium, Pixel.TextSoft) { if (!full) noteCut = it }
         }
         if (query.isBlank() && (learnedCut || noteCut || open)) {
-            Box(Modifier.heightIn(min = 48.dp).widthIn(min = 96.dp).clickable(role = Role.Button) { open = !open }, Alignment.CenterStart) {
-                Text(if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = Pixel.Accent)
+            Box(Modifier.heightIn(min = 48.dp).widthIn(min = 96.dp).clip(Round.Small).clickable(role = Role.Button) { open = !open }, Alignment.CenterStart) {
+                Text(if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = Lavender)
             }
         }
     }
@@ -200,34 +247,34 @@ private fun Clipped(text: String, query: String, lines: Int, style: TextStyle, c
 private fun marked(text: String, query: String) = remember(text, query) {
     buildAnnotatedString {
         append(text)
-        matches(text, query).forEach { addStyle(SpanStyle(color = Pixel.Ink, background = Pixel.Accent), it.first, it.last + 1) }
+        matches(text, query).forEach { addStyle(SpanStyle(color = Pixel.Text, background = Pixel.Primary), it.first, it.last + 1) }
     }
 }
 
 @Composable
 private fun ScoreBadge(score: Int?) {
     Box(
-        Modifier.widthIn(min = 40.dp).background(Pixel.Elevated).border(Pixel.Unit, if (score == null) Pixel.Border else Pixel.score(score)).padding(horizontal = 8.dp, vertical = 4.dp)
+        Modifier.widthIn(min = 40.dp).background(Pixel.Elevated, Round.Small).padding(horizontal = 10.dp, vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = if (score == null) "No score" else "Score $score" },
         Alignment.Center,
-    ) { Text(score?.toString() ?: "--", style = MaterialTheme.typography.titleSmall, color = if (score == null) Pixel.TextSoft else Pixel.Text) }
+    ) { Text(score?.toString() ?: "--", style = MaterialTheme.typography.titleSmall, color = Pixel.scoreText(score)) }
 }
 
 @Composable
-private fun Count(value: String, label: String, icon: Sprite, modifier: Modifier) = PixelPanel(modifier.semantics(mergeDescendants = true) {}) {
+private fun Count(value: String, label: String, icon: Sprite, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PixelIcon(icon, null, size = 24.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(value, style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.width(10.dp))
+        PixelIcon(icon, null, size = 20.dp)
     }
     Text(label, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
-private fun Empty(icon: Sprite, title: String, text: String) = Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    PixelIcon(icon, null, size = 64.dp)
-    Spacer(Modifier.height(12.dp))
+private fun Empty(title: String, text: String, picture: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    picture()
+    Spacer(Modifier.height(20.dp))
     Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-    Spacer(Modifier.height(4.dp))
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(8.dp))
+    Text(text, Modifier.widthIn(max = 420.dp).padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
 }

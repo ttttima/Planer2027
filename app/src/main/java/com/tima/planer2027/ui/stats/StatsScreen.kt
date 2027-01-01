@@ -1,7 +1,17 @@
 package com.tima.planer2027.ui.stats
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,13 +36,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +63,9 @@ import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelIcon
 import com.tima.planer2027.ui.pixel.PixelIconButton
 import com.tima.planer2027.ui.pixel.PixelPanel
+import com.tima.planer2027.ui.pixel.PixelScene
+import com.tima.planer2027.ui.pixel.Round
+import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.ui.pixel.ScreenHeader
 import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
@@ -59,7 +75,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import java.time.LocalDate
 
-/** "Chronicle": charts and averages for a week, a month or the year. */
+/** Charts and averages for a week, a month or the year. */
 @Composable
 fun StatsScreen(nav: Nav) {
     val app = LocalContext.current.planer
@@ -79,8 +95,8 @@ fun StatsScreen(nav: Nav) {
 
     // Nothing before the first data: a shorter list would forget where the user had scrolled to.
     val s = stats ?: return
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item("title") { ScreenHeader("Chronicle", null) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item("title") { ScreenHeader("Stats", null) }
         item("period") {
             PeriodPicker(
                 period, rangeTitle(period, range), canGoBack(range, today), canGoForward(range, today), isNow = today in range,
@@ -102,6 +118,7 @@ fun StatsScreen(nav: Nav) {
             if (blank.isNotEmpty()) item("blank") {
                 PixelPanel(Modifier.fillMaxWidth()) {
                     Text("Nothing recorded here", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
                     Text(blank.joinToString { it.kind.title }, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
                 }
             }
@@ -116,29 +133,42 @@ private fun PeriodPicker(
     period: Period, title: String, back: Boolean, forward: Boolean, isNow: Boolean,
     onPeriod: (Period) -> Unit, onShift: (Long) -> Unit, onNow: () -> Unit,
 ) = Column {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        Period.entries.forEach { p ->
-            PixelButton(p.label, { onPeriod(p) }, Modifier.weight(1f).semantics { selected = p == period }, if (p == period) ButtonKind.PRIMARY else ButtonKind.SECONDARY)
-        }
+    Row(Modifier.fillMaxWidth().background(Pixel.Input, Round.Control).border(1.dp, Pixel.Border, Round.Control).selectableGroup()) {
+        Period.entries.forEach { p -> Segment(p.label, p == period, Modifier.weight(1f)) { onPeriod(p) } }
     }
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(8.dp))
     val name = period.label.lowercase()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         PixelIconButton(Sprite.LEFT, "Previous $name", { onShift(-1) }, enabled = back)
-        Text(title, Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(title, Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         PixelIconButton(Sprite.RIGHT, "Next $name", { onShift(1) }, enabled = forward)
     }
     if (!isNow) PixelButton("Back to this $name", onNow, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+}
+
+/** One choice of the period control: the whole height takes the touch, the pill inside shows the state. */
+@Composable
+private fun Segment(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState(); val hovered by touch.collectIsHoveredAsState(); val focused by touch.collectIsFocusedAsState()
+    val warmth = if (pressed) 1f else if (hovered) 0.5f else 0f
+    val fill by animateColorAsState(if (on) lerp(Pixel.Primary, Pixel.Royal, warmth) else Pixel.Deep.copy(alpha = warmth * 0.5f), tween(150), label = "segment")
+    val ink by animateColorAsState(if (on) Pixel.Text else Pixel.TextSoft, tween(150), label = "label")
+    Box(modifier.heightIn(min = 48.dp).selectable(on, touch, null, role = Role.Tab, onClick = onClick).padding(4.dp)) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 40.dp).background(fill, Round.Small)
+                .then(if (focused) Modifier.border(2.dp, Pixel.Light, Round.Small) else Modifier).padding(horizontal = 8.dp, vertical = 6.dp),
+            Alignment.Center,
+        ) { Text(label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1) }
+    }
 }
 
 private val StatKind.icon get() = when (this) {
     StatKind.SCORE -> Sprite.CROWN; StatKind.SCREEN -> Sprite.EYE; StatKind.OUTDOOR -> Sprite.TREE; StatKind.WATER -> Sprite.POTION
     StatKind.WORKOUT -> Sprite.SWORD; StatKind.STEPS -> Sprite.BOOT; StatKind.SLEEP -> Sprite.BED; StatKind.MOOD -> Sprite.HEART
 }
-private val StatKind.color: Color get() = when (this) {
-    StatKind.SCORE, StatKind.MOOD -> Pixel.Light; StatKind.SCREEN -> Pixel.Warm; StatKind.OUTDOOR -> Pixel.Pink; StatKind.WATER -> Pixel.Royal
-    StatKind.WORKOUT -> Pixel.Danger; StatKind.STEPS -> Pixel.Accent; StatKind.SLEEP -> Pixel.Primary
-}
+/** The violet of every chart, just bright enough to stand out at 3:1 on a card. */
+private val Bars = lerp(Pixel.Royal, Pixel.Light, 0.6f)
 
 @Composable
 private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen: (Point) -> Unit) {
@@ -147,26 +177,12 @@ private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen
     var selected by rememberSaveable(period, range.from.toEpochDay()) { mutableStateOf<Int?>(null) }
     val goalText = series.goal?.let { kind.text(it.toDouble()) }
     PixelPanel(Modifier.fillMaxWidth()) {
-        SectionHeader(kind.title, Modifier.semantics { heading() }, kind.icon)
-        if (goalText != null) {
-            val rule = when { kind == StatKind.SCORE -> "$goalText, a heroic day"; kind.atMost -> "goal, $goalText or less"; else -> "goal, $goalText" }
-            Text("Dashed line: $rule", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
-        }
-        if (period == Period.YEAR) Text("Each mark is an average day of that month", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+        SectionHeader(kind.title, icon = kind.icon)
         Spacer(Modifier.height(8.dp))
-        PixelChart(period, series, kind.color, selected, { selected = it })
-        PointDetail(period, series, selected, { selected = it }, onOpen)
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Figure("Average", kind.text(sum.average), "over ${daysText(sum.days)}", Modifier.weight(1f))
-            Figure(if (kind.atMost) "Lowest" else "Best", kind.text(sum.best), shortDate(sum.bestDate), Modifier.weight(1f))
-        }
-        if (kind.hasTotal || sum.goalDays != null) {
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                if (kind.hasTotal) Figure("Total", kind.text(sum.total), null, Modifier.weight(1f))
-                if (sum.goalDays != null) Figure(if (kind == StatKind.SCORE) "Heroic days" else "Goal met", "${sum.goalDays} of ${sum.days}", "recorded days", Modifier.weight(1f))
-            }
+        // The average is what the card is about; everything else is quieter.
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(kind.text(sum.average), style = MaterialTheme.typography.displaySmall)
+            Text("Average over ${daysText(sum.days)}", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
         }
         Spacer(Modifier.height(8.dp))
         val change = changeOf(kind, sum, period)
@@ -177,15 +193,46 @@ private fun SeriesPanel(period: Period, range: DateRange, series: Series, onOpen
             }
             Text(
                 change?.text ?: "Nothing recorded the ${period.label.lowercase()} before to compare with",
-                style = MaterialTheme.typography.bodyMedium, color = if (change == null) Pixel.TextSoft else Pixel.Text,
+                style = MaterialTheme.typography.bodySmall, color = if (change == null) Pixel.TextSoft else Pixel.Text,
             )
         }
-        val note = when {
-            sum.onlyToday -> "Only today so far, and it is still running."
-            sum.todayLeftOut -> "Today is still running, so these figures leave it out."
-            else -> null
+        Spacer(Modifier.height(16.dp))
+        PixelChart(period, series, Bars, selected, { selected = it })
+        PointDetail(period, series, selected, { selected = it }, onOpen)
+        Spacer(Modifier.height(8.dp))
+        Figures(
+            buildList {
+                add(Triple(if (kind.atMost) "Lowest" else "Best", kind.text(sum.best), shortDate(sum.bestDate)))
+                if (sum.goalDays != null) add(Triple(if (kind == StatKind.SCORE) "Great days" else "Goal met", "${sum.goalDays} of ${sum.days}", "recorded days"))
+                if (kind.hasTotal) add(Triple("Total", kind.text(sum.total), null))
+            },
+        )
+        val notes = listOfNotNull(
+            goalText?.let { "Dashed line: " + when { kind == StatKind.SCORE -> "$it, a great day"; kind.atMost -> "goal, $it or less"; else -> "goal, $it" } },
+            if (period == Period.YEAR) "Each mark is an average day of that month" else null,
+            when {
+                sum.onlyToday -> "Only today so far, and it is still running."
+                sum.todayLeftOut -> "Today is still running, so these figures leave it out."
+                else -> null
+            },
+        )
+        if (notes.isNotEmpty()) Spacer(Modifier.height(16.dp))
+        notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft) }
+    }
+}
+
+/** Label, value and detail side by side: three in a row, or two where large letters or a small phone leave no room. */
+@Composable
+private fun Figures(all: List<Triple<String, String, String?>>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val columns = if (maxWidth / LocalDensity.current.fontScale >= 280.dp) 3 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        all.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                row.forEach { (label, value, detail) -> Figure(label, value, detail, Modifier.weight(1f)) }
+                // Keeps the columns of all rows and cards in line.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
-        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
 }
 
@@ -202,14 +249,14 @@ private fun PointDetail(period: Period, series: Series, selected: Int?, onSelect
         PixelIconButton(Sprite.LEFT, "Previous bar", { onSelect(if (index == null) newest else index - 1) }, enabled = index == null || index > 0)
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp)
-                .then(if (point == null || !opens) Modifier else Modifier.clickable(role = Role.Button) { onOpen(point) })
+                .then(if (point == null || !opens) Modifier else Modifier.clip(Round.Small).clickable(role = Role.Button) { onOpen(point) })
                 .semantics { liveRegion = LiveRegionMode.Polite },
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
             if (point == null) Text("Tap a bar for its value", style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
             else {
                 Text("${pointName(period, point)}: ${pointValue(period, series.kind, point)}", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                if (opens) Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Accent)
+                if (opens) Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
             }
         }
         PixelIconButton(Sprite.RIGHT, "Next bar", { onSelect(if (index == null) newest else index + 1) }, enabled = index == null || index < last)
@@ -219,59 +266,64 @@ private fun PointDetail(period: Period, series: Series, selected: Int?, onSelect
 @Composable
 private fun Figure(label: String, value: String, detail: String?, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
     Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+    Spacer(Modifier.height(2.dp))
     Text(value, style = MaterialTheme.typography.titleMedium)
     if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
 private fun AppsPanel(apps: List<AppTotal>) = PixelPanel(Modifier.fillMaxWidth()) {
-    SectionHeader("Top apps", Modifier.semantics { heading() }, Sprite.HOURGLASS)
+    SectionHeader("Top apps", icon = Sprite.HOURGLASS)
     val most = apps.first().minutes
     apps.forEach { a ->
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-            Spacer(Modifier.height(8.dp))
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp).semantics(mergeDescendants = true) {}) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(a.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.weight(1f)) {
+                    Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                    Text("on ${daysText(a.days)}", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+                }
                 Spacer(Modifier.width(12.dp))
                 Text(minutesText(a.minutes), style = MaterialTheme.typography.titleSmall)
             }
-            PixelBar(a.minutes.toFloat() / most, color = Pixel.Warm)
-            Text("on ${daysText(a.days)}", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+            Spacer(Modifier.height(8.dp))
+            PixelBar(a.minutes.toFloat() / most, color = Bars)
         }
     }
 }
 
 @Composable
 private fun InsightsPanel(s: PeriodStats) = PixelPanel(Modifier.fillMaxWidth()) {
-    SectionHeader("Insights", Modifier.semantics { heading() }, Sprite.RAVEN)
+    SectionHeader("Insights", icon = Sprite.CANDLE)
     Text("From all finished days of ${s.insightYear}", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(16.dp))
     if (s.insights.isEmpty()) {
         Text(
-            "The raven speaks once there are at least $MIN_GROUP days on both sides of a comparison, such as workout days and other days. Scored so far: ${daysText(s.scoredDays)}.",
+            "Insights appear once there are at least $MIN_GROUP days on both sides of a comparison, such as workout days and other days. Scored so far: ${daysText(s.scoredDays)}.",
             style = MaterialTheme.typography.bodyMedium,
         )
         return@PixelPanel
     }
     s.insights.forEach { i ->
-        Row(Modifier.padding(vertical = 6.dp)) {
-            PixelIcon(when (i.topic) { Topic.WORKOUT -> Sprite.SWORD; Topic.WEEKDAY -> Sprite.CALENDAR; Topic.SLEEP -> Sprite.BED; Topic.OUTDOOR -> Sprite.TREE }, null, size = 24.dp)
+        Row(Modifier.padding(bottom = 16.dp).semantics(mergeDescendants = true) {}) {
+            PixelIcon(when (i.topic) { Topic.WORKOUT -> Sprite.SWORD; Topic.WEEKDAY -> Sprite.CALENDAR; Topic.SLEEP -> Sprite.BED; Topic.OUTDOOR -> Sprite.TREE }, null, size = 20.dp)
             Spacer(Modifier.width(12.dp))
-            Text(i.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f)) {
+                Text(i.finding, style = MaterialTheme.typography.bodyMedium)
+                if (i.detail.isNotEmpty()) Text(i.detail, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+            }
         }
     }
     Text("Averages only: they do not show what caused what.", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
 }
 
 @Composable
-private fun EmptyPeriod(period: Period, isNow: Boolean) = PixelPanel(Modifier.fillMaxWidth()) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        PixelIcon(Sprite.CANDLE, null, size = 64.dp)
-        Spacer(Modifier.height(12.dp))
-        Text("The pages are blank", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(
-            if (isNow) "Charts appear as soon as something is tracked or entered this ${period.label.lowercase()}." else "Nothing was recorded in this ${period.label.lowercase()}.",
-            style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center,
-        )
-    }
+private fun EmptyPeriod(period: Period, isNow: Boolean) = Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    PixelScene(Scene.MIDNIGHT, Modifier.fillMaxWidth().height(148.dp).clip(Round.Card))
+    Spacer(Modifier.height(20.dp))
+    Text(if (isNow) "Nothing here yet" else "Nothing to show", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        if (isNow) "Charts appear as soon as something is tracked or entered this ${period.label.lowercase()}." else "Nothing was recorded in this ${period.label.lowercase()}.",
+        Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center,
+    )
 }

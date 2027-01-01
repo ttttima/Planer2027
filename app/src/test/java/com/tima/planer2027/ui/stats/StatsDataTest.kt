@@ -100,6 +100,13 @@ class StatsDataTest {
         assertEquals(a, b)
     }
 
+    @Test fun insightsSplitIntoFindingAndSmallPrint() {
+        val two = Insight(Topic.WORKOUT, "Mood averaged 3.4 of 5. Points are left out.")
+        assertEquals("Mood averaged 3.4 of 5." to "Points are left out.", two.finding to two.detail)
+        val one = Insight(Topic.OUTDOOR, "On other days 2.9 of 5.")
+        assertEquals(one.text to "", one.finding to one.detail)
+    }
+
     @Test fun bestWeekdayWaitsForAllSeven() {
         fun facts(n: Long) = (0 until n).map { d(1, 4).plusDays(it) }.map { factsOf(day(it, Metric.WATER_ML to if (it.dayOfWeek.value == 6) 2000 else 500), goals, weights) }
         assertTrue(insights(facts(34), goals).isEmpty())
