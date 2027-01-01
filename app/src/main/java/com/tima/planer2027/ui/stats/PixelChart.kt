@@ -1,0 +1,108 @@
+package com.tima.planer2027.ui.stats
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.tima.planer2027.ui.pixel.Pixel
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+/** Square bars (or squares at their height for mood). Tap or slide to select a column. */
+@Composable
+fun PixelChart(period: Period, series: Series, color: Color, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val kind = series.kind
+    val points = series.points
+    val measurer = rememberTextMeasurer(cacheSize = 64)
+    val style = MaterialTheme.typography.labelSmall.copy(color = Pixel.Mist)
+    val density = LocalDensity.current
+    val lines = series.axis.lines
+    val yLabels = remember(series, style, density) { lines.map { measurer.measure(kind.axisText(it), style, softWrap = false) } }
+    val xLabels = remember(series, style, density) { points.map { measurer.measure(pointLabel(period, it), style, softWrap = false) } }
+    val u = with(density) { Pixel.Unit.roundToPx().coerceAtLeast(1).toFloat() }
+    val left = yLabels.maxOf { it.size.width } + 3 * u
+    val lineHeight = yLabels.maxOf { it.size.height }.toFloat()
+    val chartHeight = with(density) { 128.dp + (lineHeight * 1.5f + 3 * u).toDp() }
+    val select by rememberUpdatedState(onSelect)
+    val description = remember(series, period) { chartDescription(period, series) }
+
+    fun indexAt(x: Float, width: Int) = ((x - left) / ((width - left) / points.size)).toInt().coerceIn(points.indices)
+
+    Canvas(
+        modifier.fillMaxWidth().height(chartHeight)
+            .semantics { contentDescription = description }
+            .pointerInput(points.size, left) { detectTapGestures { select(indexAt(it.x, size.width)) } }
+            .pointerInput(points.size, left) { detectHorizontalDragGestures { change, _ -> change.consume(); select(indexAt(change.position.x, size.width)) } },
+    ) {
+        val top = lineHeight / 2
+        val bottom = size.height - lineHeight - 3 * u
+        val slot = (size.width - left) / points.size
+        fun y(v: Double) = snap(bottom - ((v / series.axis.top).coerceIn(0.0, 1.0) * (bottom - top)).toFloat(), bottom, u)
+
+        if (selected != null && selected in points.indices) drawRect(Pixel.Stone, Offset(left + selected * slot, top), Size(slot, bottom - top))
+        lines.forEachIndexed { i, v ->
+            drawRect(Pixel.Edge.copy(alpha = if (v == 0) 1f else 0.5f), Offset(left, y(v.toDouble())), Size(size.width - left, if (v == 0) u else u / 2))
+            drawText(yLabels[i], topLeft = Offset(left - 3 * u - yLabels[i].size.width, y(v.toDouble()) - yLabels[i].size.height / 2))
+        }
+
+        val bar = (floor((slot - u) / u) * u).coerceIn(u, 12 * u)
+        points.forEachIndexed { i, p ->
+            val v = p.value ?: return@forEachIndexed
+            val x = (left + i * slot + (slot - bar) / 2).roundToInt().toFloat()
+            val at = y(v)
+            if (kind == StatKind.MOOD) {
+                val side = bar.coerceAtMost(5 * u)
+                block(Offset(x + (bar - side) / 2, at - side / 2), Size(side, side), color, p.running, u)
+            } else {
+                // Zero is a real value: a stub, unlike the gap of a day without data.
+                val h = (bottom - at).coerceAtLeast(u)
+                block(Offset(x, bottom - h), Size(bar, h), color, p.running, u)
+            }
+        }
+
+        series.goal?.let { goal ->
+            val at = y(goal.toDouble())
+            var x = left
+            while (x < size.width) {
+                val w = minOf(4 * u, size.width - x)
+                drawRect(Pixel.Void, Offset(x, at - u), Size(w, 3 * u))
+                drawRect(Pixel.Moon, Offset(x, at), Size(w, u))
+                x += 7 * u
+            }
+        }
+
+        val every = labelStep(xLabels.maxOf { it.size.width } + 2 * u, slot)
+        for (i in points.indices step every) {
+            val w = xLabels[i].size.width
+            val x = (left + i * slot + (slot - w) / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+            drawText(xLabels[i], topLeft = Offset(x, size.height - lineHeight))
+        }
+    }
+}
+
+/** Keeps heights on the art-pixel grid, counted from the baseline. */
+private fun snap(y: Float, base: Float, u: Float) = base - ((base - y) / u).roundToInt() * u
+
+/** Hollow while the day is still running. */
+private fun DrawScope.block(at: Offset, size: Size, color: Color, hollow: Boolean, u: Float) {
+    drawRect(color, at, size)
+    if (hollow && size.width > 2 * u && size.height > 2 * u) drawRect(Pixel.Crypt, at + Offset(u, u), Size(size.width - 2 * u, size.height - 2 * u))
+}
