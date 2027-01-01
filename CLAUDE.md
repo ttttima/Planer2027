@@ -5,7 +5,7 @@ Clean dark purple with subtle pixel art: follow docs/DESIGN.md. All data stays o
 
 ## Build
 `JAVA_HOME=~/.local/share/jdk-21 ./gradlew --console=plain -q :app:testDebugUnitTest :app:assembleDebug`
-Release: `bash scripts/release.sh vX.Y.Z notes.md` (needs `keystore.properties`, never commit it).
+Release: `PATH=~/.local/share/jdk-21/bin:$PATH JAVA_HOME=~/.local/share/jdk-21 bash scripts/release.sh vX.Y.Z notes.md` (`/app-update`; needs `keystore.properties`, never commit it).
 
 ## Map
 - `data/` models, `Repository` (SQLite, flows), `Scoring`, `SettingsStore`. Get them with `context.planer.repo` / `.settings`.
