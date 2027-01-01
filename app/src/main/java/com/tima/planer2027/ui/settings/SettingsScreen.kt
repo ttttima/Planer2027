@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -40,15 +41,15 @@ import com.tima.planer2027.track.Access
 import com.tima.planer2027.track.Trackers
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.pixel.ButtonKind
+import com.tima.planer2027.ui.pixel.Lavender
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelDialog
 import com.tima.planer2027.ui.pixel.PixelIcon
-import com.tima.planer2027.ui.pixel.PixelPanel
 import com.tima.planer2027.ui.pixel.PixelSwitchRow
+import com.tima.planer2027.ui.pixel.Round
 import com.tima.planer2027.ui.pixel.ScreenHeader
-import com.tima.planer2027.ui.pixel.SectionHeader
 import com.tima.planer2027.ui.pixel.Sprite
 import com.tima.planer2027.update.UpdateSettings
 import kotlinx.coroutines.CancellationException
@@ -62,50 +63,43 @@ fun SettingsScreen(nav: Nav) {
     val settings by app.settings.settings.collectAsStateWithLifecycle()
     val gate = rememberAccessGate()
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-        Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+        Arrangement.spacedBy(20.dp),
     ) {
         ScreenHeader("Settings", null)
-        PixelPanel(Modifier.fillMaxWidth()) {
-            SectionHeader("Goals", icon = Sprite.CROWN)
-            GoalSteppers(settings, app.settings::update)
-        }
+        SettingsGroup("Goals", Sprite.CROWN) { GoalSteppers(settings, app.settings::update) }
         ScorePanel(settings, app.settings::update)
         ResultsPanel(settings, gate)
         TrackersPanel(settings, gate)
         HabitsPanel()
         BackupPanel()
-        PixelPanel(Modifier.fillMaxWidth()) {
-            SectionHeader("Updates", icon = Sprite.RAVEN)
-            UpdateSettings()
-        }
+        SettingsGroup("Updates", Sprite.GEM) { UpdateSettings() }
         AboutPanel()
     }
 }
 
 @Composable
-private fun ScorePanel(settings: Settings, update: ((Settings) -> Settings) -> Unit) = PixelPanel(Modifier.fillMaxWidth()) {
+private fun ScorePanel(settings: Settings, update: ((Settings) -> Settings) -> Unit) = SettingsGroup("Day score", Sprite.CHART) {
     val defaults = remember { Settings().weights }
     val share = shares(settings.weights)
-    SectionHeader("Day score", icon = Sprite.SWORD)
-    Text("How much each part weighs in your 0-100 score. Parts without data that day are left out.", color = Pixel.TextSoft)
-    ScorePart.entries.forEach { p ->
-        val weight = settings.weights[p] ?: p.defaultWeight
-        StepperRow(p.label, "${share.getValue(p)}% of the score", null, weight.toString()) { up ->
-            update { it.copy(weights = it.weights + (p to stepped(it.weights[p] ?: p.defaultWeight, up, 5, 0..100))) }
+    GroupNote("How much each part weighs in your 0-100 score. Parts without data that day are left out.")
+    Column(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(16.dp)) {
+        ScorePart.entries.forEach { p ->
+            val weight = settings.weights[p] ?: p.defaultWeight
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StepperRow(p.label, "${share.getValue(p)}% of the score", null, weight.toString()) { up ->
+                    update { it.copy(weights = it.weights + (p to stepped(it.weights[p] ?: p.defaultWeight, up, 5, 0..100))) }
+                }
+                PixelBar(share.getValue(p) / 100f)
+            }
         }
-        PixelBar(share.getValue(p) / 100f)
-    }
-    Spacer(Modifier.height(12.dp))
-    if (share.values.sum() == 0) {
-        StatusText("Every part is at 0, so no day gets a score.", Pixel.Accent)
-        Spacer(Modifier.height(8.dp))
+        if (share.values.sum() == 0) StatusText("Every part is at 0, so no day gets a score.", Pixel.Pink)
     }
     PixelButton("Reset weights", { update { it.copy(weights = defaults) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = settings.weights != defaults)
 }
 
 @Composable
-private fun ResultsPanel(settings: Settings, gate: AccessGate) = PixelPanel(Modifier.fillMaxWidth()) {
+private fun ResultsPanel(settings: Settings, gate: AccessGate) = SettingsGroup("Day results", Sprite.BELL) {
     val app = LocalContext.current.planer
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -115,16 +109,15 @@ private fun ResultsPanel(settings: Settings, gate: AccessGate) = PixelPanel(Modi
         DayResults.schedule(app)
     }
     val time = clockText(settings.resultsHour, settings.resultsMinute)
-    SectionHeader("Day results", icon = Sprite.BELL)
     PixelSwitchRow(
         "Evening results", if (settings.resultsEnabled) "Every day at $time, your local time" else "Off",
         settings.resultsEnabled, { on -> change { it.copy(resultsEnabled = on) } },
     )
-    if (settings.resultsEnabled) {
+    if (settings.resultsEnabled) Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
         StepperRow("Hour", null, null, settings.resultsHour.toString().padStart(2, '0')) { up -> change { it.copy(resultsHour = steppedClock(it.resultsHour, up, 1, 24)) } }
         StepperRow("Minute", null, null, settings.resultsMinute.toString().padStart(2, '0')) { up -> change { it.copy(resultsMinute = steppedClock(it.resultsMinute, up, 5, 60)) } }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(top = 4.dp), Arrangement.spacedBy(16.dp)) {
         listOf(Access.NOTIFICATIONS, Access.EXACT_ALARM).filter(gate::supported).forEach {
             Divider()
             AccessRow(gate, it)
@@ -155,20 +148,19 @@ private fun ResultsPanel(settings: Settings, gate: AccessGate) = PixelPanel(Modi
             },
             Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !sending && gate.status != null,
         )
-        outcome?.let { (ok, text) -> StatusText(text, if (ok) Pixel.Pink else Pixel.Accent) }
+        outcome?.let { (ok, text) -> StatusText(text, if (ok) Pixel.Text else Pixel.Pink) }
     }
 }
 
 @Composable
-private fun TrackersPanel(settings: Settings, gate: AccessGate) = PixelPanel(Modifier.fillMaxWidth()) {
+private fun TrackersPanel(settings: Settings, gate: AccessGate) = SettingsGroup("Trackers", Sprite.EYE) {
     val app = LocalContext.current.planer
     fun change(edit: (Settings) -> Settings) {
         app.settings.update(edit)
         Trackers.start(app)
         app.scope.launch { Trackers.sync(app) }
     }
-    SectionHeader("Trackers", icon = Sprite.EYE)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AccessRow(gate, Access.USAGE)
         Divider()
         AccessRow(gate, Access.STEPS)
@@ -195,37 +187,36 @@ private fun TrackersPanel(settings: Settings, gate: AccessGate) = PixelPanel(Mod
         AccessRow(gate, Access.HEALTH_CONNECT)
         gate.error?.let { StatusText(it, Pixel.Danger) }
         Divider()
-        Text("What you type in always wins over what is tracked. To take an access back, use app info.", color = Pixel.TextSoft)
+        GroupNote("What you type in always wins over what is tracked. To take an access back, use app info.")
         PixelButton("Open app info", gate::openAppInfo, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
 }
 
 @Composable
-private fun HabitsPanel() = PixelPanel(Modifier.fillMaxWidth()) {
+private fun HabitsPanel() = SettingsGroup("Habits", Sprite.FLAME) {
     val app = LocalContext.current.planer
     val flow = remember { app.repo.habits() }
     val habits by flow.collectAsStateWithLifecycle(null)
     /** -1: closed, 0: new, otherwise the habit's id. */
     var editing by rememberSaveable { mutableStateOf(-1L) }
-    SectionHeader("Habits", icon = Sprite.FLAME)
-    if (habits?.isEmpty() == true) Text("No habits yet. Add one and it appears on every day it is due.", color = Pixel.TextSoft)
+    if (habits?.isEmpty() == true) GroupNote("No habits yet. Add one and it appears on every day it is due.")
     habits.orEmpty().forEach { h ->
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = "Edit", role = Role.Button) { editing = h.id },
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Round.Small).clickable(onClickLabel = "Edit", role = Role.Button) { editing = h.id },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelIcon(Sprite.of(h.icon), null, size = 32.dp)
+            PixelIcon(Sprite.of(h.icon), null, size = 24.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Text(h.name, style = MaterialTheme.typography.bodyLarge)
                 Text(daysText(h.daysMask), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
             }
             Spacer(Modifier.width(8.dp))
-            PixelIcon(Sprite.EDIT, null, size = 24.dp)
+            PixelIcon(Sprite.EDIT, null, size = 20.dp, tint = Lavender)
         }
     }
-    Spacer(Modifier.height(8.dp))
-    PixelButton("Add habit", { editing = 0 }, Modifier.fillMaxWidth(), icon = Sprite.PLUS)
+    Spacer(Modifier.height(12.dp))
+    PixelButton("Add habit", { editing = 0 }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, icon = Sprite.PLUS)
 
     val habit = habits?.firstOrNull { it.id == editing }
     if (editing == 0L || habit != null) HabitDialog(
@@ -242,7 +233,7 @@ private fun HabitsPanel() = PixelPanel(Modifier.fillMaxWidth()) {
 }
 
 @Composable
-private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
+private fun BackupPanel() = SettingsGroup("Backup", Sprite.KEY) {
     val app = LocalContext.current.planer
     val state by BackupJob.state.collectAsStateWithLifecycle()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) BackupJob.export(app, uri) }
@@ -250,15 +241,14 @@ private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
     fun pick(launch: () -> Unit) = try { launch() } catch (_: Exception) { BackupJob.failed("This phone has no file picker.") }
     val idle = state !is BackupState.Working
 
-    SectionHeader("Backup", icon = Sprite.KEY)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Saves every day, quest, habit, goal and setting in one file. It is not encrypted, so keep it somewhere safe.", color = Pixel.TextSoft)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GroupNote("Saves every day, task, habit, goal and setting in one file. It is not encrypted, so keep it somewhere safe.")
         PixelButton("Export to a file", { pick { save.launch("planer-2027-backup-${LocalDate.now()}.json") } }, Modifier.fillMaxWidth(), enabled = idle)
         // Many file apps do not know the type of a .json file, so every file can be picked and is checked instead.
         PixelButton("Import from a file", { pick { open.launch(arrayOf("*/*")) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = idle)
         when (val s = state) {
             is BackupState.Working -> StatusText(s.text)
-            is BackupState.Done -> StatusText(s.text, Pixel.Pink)
+            is BackupState.Done -> StatusText(s.text, Pixel.Text)
             is BackupState.Failed -> StatusText(s.text, Pixel.Danger)
             BackupState.Idle, is BackupState.Confirm -> Unit
         }
@@ -267,10 +257,10 @@ private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
         PixelDialog("Replace everything?", BackupJob::cancel) {
             DialogBody {
                 Text(if (file.created == null) "The backup holds:" else "The backup from ${file.created.atZone(ZoneId.systemDefault()).toLocalDate()} holds:")
-                Text("Days with data: ${file.days}\nQuests: ${file.quests}\nHabits: ${file.habits}\nGoals: ${file.goals}")
-                Text("Everything in the planner now, settings included, is replaced. This cannot be undone.", color = Pixel.Accent)
+                Text("Days with data: ${file.days}\nTasks: ${file.quests}\nHabits: ${file.habits}\nGoals: ${file.goals}")
+                Text("Everything in the planner now, settings included, is replaced. This cannot be undone.", color = Pixel.Pink)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             PixelButton("Replace my data", { BackupJob.restore(app) }, Modifier.fillMaxWidth(), ButtonKind.DANGER)
             Spacer(Modifier.height(8.dp))
             PixelButton("Cancel", BackupJob::cancel, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
@@ -279,18 +269,17 @@ private fun BackupPanel() = PixelPanel(Modifier.fillMaxWidth()) {
 }
 
 @Composable
-private fun AboutPanel() = PixelPanel(Modifier.fillMaxWidth()) {
+private fun AboutPanel() = SettingsGroup("About", Sprite.MOON) {
     var licence by rememberSaveable { mutableStateOf(false) }
-    SectionHeader("About", icon = Sprite.CASTLE)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Planer 2027, version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-        Text("Everything stays on this phone. The app goes online only to look for and download its own updates.", color = Pixel.TextSoft)
-        Text("Fonts: Jersey 15 and Jacquard 24, under the SIL Open Font License 1.1.", color = Pixel.TextSoft)
-        PixelButton("Font licences", { licence = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+        GroupNote("Everything stays on this phone. The app goes online only to look for and download its own updates.")
+        GroupNote("Font: Inter, under the SIL Open Font License 1.1.")
+        PixelButton("Font licence", { licence = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
-    if (licence) PixelDialog("Font licences", { licence = false }) {
-        DialogBody { Text(FONT_LICENCE, style = MaterialTheme.typography.bodySmall) }
-        Spacer(Modifier.height(12.dp))
+    if (licence) PixelDialog("Font licence", { licence = false }) {
+        DialogBody { Text(FONT_LICENCE, style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft) }
+        Spacer(Modifier.height(16.dp))
         PixelButton("Close", { licence = false }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
 }

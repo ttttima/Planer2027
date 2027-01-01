@@ -213,15 +213,15 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
     val status = gate.status?.get(access)
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PixelIcon(t.icon, null, size = 24.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.width(8.dp))
+            PixelIcon(t.icon, null, size = 20.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(12.dp))
             when (status) {
-                AccessStatus.GRANTED -> Text("Granted", style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
-                AccessStatus.MISSING -> Text("Off", style = MaterialTheme.typography.labelMedium, color = Pixel.Accent)
-                AccessStatus.UNSUPPORTED -> Text("Not on this phone", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
-                null -> Text("--", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+                AccessStatus.GRANTED -> StatusChip("Granted", good = true)
+                AccessStatus.MISSING -> StatusChip("Off")
+                AccessStatus.UNSUPPORTED -> StatusChip("Not on this phone")
+                null -> StatusChip("--")
             }
         }
         Text(t.reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
@@ -230,11 +230,9 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
         val needsLocation = access == Access.BACKGROUND_LOCATION && !gate.has(Access.LOCATION)
         val refused = access in gate.refused
         if (needsLocation) Text("Allow \"Time outdoors\" first.", style = MaterialTheme.typography.bodyMedium)
-        if (refused) Text("Android did not grant it. If it no longer asks, switch it on in the settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Accent)
-        PixelButton(
-            if (refused) "Ask again" else "Allow",
-            { gate.request(access) }, Modifier.fillMaxWidth(), if (refused) ButtonKind.SECONDARY else ButtonKind.PRIMARY, enabled = !needsLocation,
-        )
+        if (refused) Text("Android did not grant it. If it no longer asks, switch it on in the settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Pink)
+        // Quiet: up to seven of these stand below each other, and every one is optional.
+        PixelButton(if (refused) "Ask again" else "Allow", { gate.request(access) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !needsLocation)
         if (refused && !needsLocation) PixelButton("Open settings", { gate.openSettingsFor(access) }, Modifier.fillMaxWidth())
         // Android 13 and later lock this for apps that did not come from a store.
         if (access == Access.USAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

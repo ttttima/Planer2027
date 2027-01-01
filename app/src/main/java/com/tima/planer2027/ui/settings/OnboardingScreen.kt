@@ -4,12 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,8 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,9 +43,12 @@ import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelCheckRow
+import com.tima.planer2027.ui.pixel.PixelIcon
 import com.tima.planer2027.ui.pixel.PixelPanel
 import com.tima.planer2027.ui.pixel.PixelScene
+import com.tima.planer2027.ui.pixel.Round
 import com.tima.planer2027.ui.pixel.Scene
+import com.tima.planer2027.ui.pixel.Sprite
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -57,29 +66,31 @@ fun OnboardingScreen() {
     var finishing by remember { mutableStateOf(false) }
     BackHandler(page > 0 && !finishing) { page-- }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), Arrangement.spacedBy(16.dp)) {
         // Every page starts at its top.
         key(page) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(if (page == 0) 200.dp else 96.dp))
+                PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(if (page == 0) 260.dp else 112.dp).clip(Round.Card))
                 when (page) {
                     0 -> Welcome()
                     1 -> {
-                        Title("Your goals", "They decide how your days are scored. You can change them any time in Settings.")
+                        Title(page, "Your goals", "They decide how your days are scored. You can change them any time in Settings.")
                         PixelPanel(Modifier.fillMaxWidth()) { GoalSteppers(settings, app.settings::update) }
                     }
                     2 -> {
-                        Title("Let it watch", "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.")
+                        Title(page, "Automatic tracking", "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.")
                         gate.error?.let { StatusText(it, Pixel.Danger) }
                         ACCESS_ORDER.filter(gate::supported).forEach { a ->
                             key(a) { PixelPanel(Modifier.fillMaxWidth(), if (gate.has(a)) Pixel.Primary else Pixel.Border) { AccessRow(gate, a) } }
                         }
                     }
                     else -> {
-                        Title("First habits", "Pick a few to start with, or none. Add your own in Settings.")
+                        Title(page, "First habits", "Pick a few to start with, or none. Add your own in Settings.")
                         PixelPanel(Modifier.fillMaxWidth()) {
-                            STARTER_HABITS.forEachIndexed { i, h ->
-                                PixelCheckRow(h.name, picked shr i and 1 == 1, { picked = picked xor (1 shl i) }, icon = h.icon)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                STARTER_HABITS.forEachIndexed { i, h ->
+                                    PixelCheckRow(h.name, picked shr i and 1 == 1, { picked = picked xor (1 shl i) }, icon = h.icon)
+                                }
                             }
                         }
                     }
@@ -90,7 +101,7 @@ fun OnboardingScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (page > 0) PixelButton("Back", { page-- }, Modifier.weight(1f), ButtonKind.SECONDARY, enabled = !finishing)
             PixelButton(
-                when (page) { 0 -> "Begin"; LAST_PAGE -> "Enter"; else -> "Next" },
+                when (page) { 0 -> "Get started"; LAST_PAGE -> "Finish"; else -> "Next" },
                 {
                     if (page < LAST_PAGE) page++ else {
                         finishing = true
@@ -116,17 +127,22 @@ private fun finish(app: PlanerApp, habits: List<StarterHabit>) = app.scope.launc
 }
 
 @Composable
-private fun Title(title: String, text: String) {
-    Text(title, style = MaterialTheme.typography.headlineMedium)
+private fun Title(page: Int, title: String, text: String) = Column(Modifier.padding(top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+    Text("Step ${page + 1} of ${LAST_PAGE + 1}", style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
+    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
     Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft)
 }
 
 @Composable
-private fun Welcome() {
-    Text("Planer 2027", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+private fun Welcome() = Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+    Text("Planer 2027", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
     Text(
-        "Twelve months lie ahead. Plan your days, let the phone keep watch, and face your score from 0 to 100 every night.",
-        Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+        "A whole year lies ahead. Plan your days, let the phone keep track, and see your score from 0 to 100 every night.",
+        style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft, textAlign = TextAlign.Center,
     )
-    Text("Everything stays on this phone.", Modifier.fillMaxWidth(), color = Pixel.TextSoft, textAlign = TextAlign.Center)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PixelIcon(Sprite.LOCK, null, size = 16.dp, tint = Pixel.Light)
+        Spacer(Modifier.width(8.dp))
+        Text("Everything stays on this phone.", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
+    }
 }

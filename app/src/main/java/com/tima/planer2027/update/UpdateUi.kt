@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,7 +56,7 @@ fun UpdateSettings(modifier: Modifier = Modifier) {
     val updater = Updater.get(LocalContext.current)
     val auto by updater.autoCheck.collectAsStateWithLifecycle()
     val state by updater.state.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         PixelSwitchRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_sub), auto, updater::setAutoCheck)
         Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
         PixelButton(
@@ -66,7 +67,7 @@ fun UpdateSettings(modifier: Modifier = Modifier) {
     }
 }
 
-/** The updater's state as a card. [showOutcome] also shows "checking" and "up to date". */
+/** The updater's state as a card. [showOutcome] also shows "checking" and "up to date", and leaves out the card: settings have their own. */
 @Composable
 fun UpdateCard(showOutcome: Boolean, modifier: Modifier = Modifier) {
     val updater = Updater.get(LocalContext.current)
@@ -77,9 +78,13 @@ fun UpdateCard(showOutcome: Boolean, modifier: Modifier = Modifier) {
     var shown by remember { mutableStateOf(state) }
     if (visible) shown = state
     AnimatedVisibility(visible, modifier, enter = expandVertically(), exit = shrinkVertically()) {
+        if (showOutcome) {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(12.dp)) { UpdateCardContent(shown, updater) }
+            return@AnimatedVisibility
+        }
         val accent = if (shown is UpdateState.Failed) Pixel.Danger else if (shown.isActionable) Pixel.Accent else Pixel.Border
         PixelPanel(Modifier.fillMaxWidth(), accent) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { UpdateCardContent(shown, updater) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { UpdateCardContent(shown, updater) }
         }
     }
 }
@@ -99,7 +104,7 @@ private fun UpdateCardContent(state: UpdateState, updater: Updater) {
             PixelButton(stringResource(R.string.update_now), { updater.downloadAndInstall(state.release) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Downloading -> {
-            Heading(Sprite.RAVEN, stringResource(R.string.update_downloading, state.release.versionName))
+            Heading(Sprite.KEY, stringResource(R.string.update_downloading, state.release.versionName))
             DownloadProgress(state.progress, state.release.apkSize)
         }
         is UpdateState.Installing -> {
@@ -125,18 +130,18 @@ private fun UpdateCardContent(state: UpdateState, updater: Updater) {
 
 @Composable
 private fun Heading(icon: Sprite, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    PixelIcon(icon, null, size = 24.dp)
-    Spacer(Modifier.width(8.dp))
+    PixelIcon(icon, null, size = 20.dp)
+    Spacer(Modifier.width(10.dp))
     Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 private fun NewVersion(release: ReleaseInfo) {
-    Heading(Sprite.SCROLL, stringResource(R.string.update_new_version, release.versionName))
+    Heading(Sprite.GEM, stringResource(R.string.update_new_version, release.versionName))
     if (release.apkSize > 0) {
         Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
-    if (release.notes.isNotBlank()) Text(release.notes, maxLines = 6, overflow = TextOverflow.Ellipsis)
+    if (release.notes.isNotBlank()) Text(release.notes, maxLines = 6, overflow = TextOverflow.Ellipsis, color = Pixel.TextSoft)
 }
 
 /** A progress bar with "45% of 2.4 MB" under it; [progress] is null while the size is unknown. */
