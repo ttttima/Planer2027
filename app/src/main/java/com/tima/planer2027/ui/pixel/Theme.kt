@@ -54,21 +54,22 @@ object Pixel {
     /** One art pixel of scenes, icons and dithered details. */
     val Unit = 2.dp
 
-    /** Score 0-100 (null: no data) to a colour, for badges, heatmaps and calendars: one scale from dark purple to pink. */
+    /** Score 0-100 (null: no data) to a colour, for badges, heatmaps and calendars: one violet scale, pink only for the rare 95+. */
     fun score(score: Int?): Color = when {
         score == null -> Elevated
-        score >= 80 -> Pink
-        score >= 65 -> Light
-        score >= 50 -> Primary
-        score >= 30 -> Deep
-        else -> Border
+        score >= 95 -> Pink
+        score >= 80 -> Light
+        score >= 65 -> Royal
+        score >= 50 -> Deep
+        score >= 30 -> Border
+        else -> Color(0xFF301A44)
     }
     /** Text and icons on top of a [score] coloured background. */
-    fun onScore(score: Int?): Color = if (score != null && score >= 65) Background else Text
+    fun onScore(score: Int?): Color = if (score != null && score >= 80) Background else Text
     /** The same scale for text on cards, where its darker steps are too dim to read. */
     fun scoreText(score: Int?): Color = when {
         score == null -> TextSoft
-        score >= 80 -> Pink
+        score >= 95 -> Pink
         score >= 50 -> Color(0xFFC08AE0)
         else -> TextSoft
     }

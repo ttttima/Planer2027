@@ -74,7 +74,7 @@ class PixelArtTest {
         val pairs = surfaces.flatMap { bg -> listOf(Pixel.Text to bg, Pixel.TextSoft to bg, Pixel.Pink to bg, Lavender to bg) } +
             listOf(Pixel.Danger to Pixel.Card, Pixel.Danger to Pixel.Background, Pixel.Text to Pixel.Deep) +
             ButtonKind.entries.flatMap { k -> listOf(0f, 0.5f, 1f).map { w -> buttonColors(k, true, w).let { it.ink to it.fill } } } +
-            listOf(null, 10, 40, 55, 70, 90).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Card) }
+            listOf(null, 10, 40, 55, 70, 90, 97).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Card) }
         for ((text, bg) in pairs) assertTrue("$text on $bg: ${contrast(text, bg)}", contrast(text, bg) >= 4.5f)
         // Large text, icons and the outlines of controls.
         val marks = surfaces.map { Pixel.Light to it } + listOf(Pixel.Accent to Pixel.Ink, ControlEdge to Pixel.Card, ControlEdge to Pixel.Input)

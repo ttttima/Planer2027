@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tima.planer2027.data.Habit
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.ui.pixel.ButtonKind
@@ -71,8 +70,8 @@ internal fun GroupNote(text: String) = Text(text, style = MaterialTheme.typograp
 @Composable
 internal fun StepperRow(label: String, hint: String?, icon: Sprite?, value: String, onMove: (up: Boolean) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val density = LocalDensity.current
-    // Two 48dp buttons and a value like "7h 45m".
-    val stepper = 104.dp + with(density) { 53.sp.toDp() }
+    // Two 48dp buttons and a value like "7h 45m". Measured in the value's own size: Android enlarges small text more than large.
+    val stepper = 106.dp + with(density) { MaterialTheme.typography.titleSmall.fontSize.toDp() } * 3.8f
     val iconSpace = if (icon != null) 30.dp else 0.dp
     // "Outdoors" is the longest word: where it would break, the stepper goes below.
     val beside = maxWidth - stepper - iconSpace >= with(density) { MaterialTheme.typography.bodyLarge.fontSize.toDp() } * 4.45f

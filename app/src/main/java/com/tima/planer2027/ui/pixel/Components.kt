@@ -285,7 +285,7 @@ fun PixelStepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifie
         PixelIconButton(Sprite.MINUS, "Less $label", onMinus)
         Text(
             value, Modifier.weight(1f, fill = false).widthIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 6.dp),
-            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false,
         )
         PixelIconButton(Sprite.PLUS, "More $label", onPlus)
     }

@@ -202,7 +202,7 @@ private fun YearInPixels(view: YearOverview, today: LocalDate, nav: Nav) {
             Swatch(Pixel.Background, "to come")
             Swatch(Pixel.score(null), "no score")
             Swatch(Pixel.score(0), "under 30")
-            listOf(30, 50, 65, 80).forEach { Swatch(Pixel.score(it), "$it+") }
+            listOf(30, 50, 65, 80, 95).forEach { Swatch(Pixel.score(it), "$it+") }
         }
     }
 }

@@ -545,10 +545,9 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     /** Wide hills and still water under a large moon. */
     private fun horizon() {
-        val shore = h - 20; val mx = cx + w / 10; val my = h - 38 - lift / 3; val rad = 13 + lift / 6
+        val shore = h - 20; val mx = cx + w / 10; val my = h - 40 - lift * 3 / 5; val rad = 13 + lift / 6
         dusk(shore, 0.9f, 8.6f); glow(mx, my, 70, 3f); clouds(my + 4, 7, 0.54f, 1.1f, 38f); clouds(my - 15, 9, 0.5f, 0.8f, 34f, 7)
         paintSky(); stars(80, h - 40); moon(mx, my, rad)
-        for (y in my + 4..my + 7) for (x in mx - rad - 2..mx + rad + 2) if (fbm(x / 14f, y / 2.5f, 12) > 0.53f) put(x, y, night, 8.6f)
         fun valley(base: Int, amp: Int, dip: Int, seed: Int) = hills(base, amp, seed, 0.16f).let { t -> IntArray(w) { min(shore, t[it] + (dip * max(0f, 1 - abs(it - mx) / (w * 0.42f))).toInt()) } }
         land(valley(23, 15 + lift / 2, 6, 40), 5.2f, 0.8f, 7f, 12); land(valley(21, 16 + lift / 3, 12, 34), 3.5f, 0.8f, 5.2f, 12)
         val near = valley(20, 13, 19, 30); forest(near, 4, 6, 1.6f, keep = { near[it] < shore - 1 }); land(near, 1.6f, 0.6f, 2.4f)
