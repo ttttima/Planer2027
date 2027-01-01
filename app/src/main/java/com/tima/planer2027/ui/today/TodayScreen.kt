@@ -1,6 +1,7 @@
 package com.tima.planer2027.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,29 +30,37 @@ import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
 import com.tima.planer2027.ui.pixel.PixelButton
+import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.update.UpdateBanner
 
 /** The dashboard. Also works before and after the planner's year: the day is tracked all the same. */
 @Composable
 fun TodayScreen(nav: Nav) {
     val today by rememberToday()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                val (line, fraction) = yearProgress(today)
-                Text(dateText(today), style = MaterialTheme.typography.headlineLarge)
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Hint(line)
-                    Spacer(Modifier.width(12.dp))
-                    PixelBar(fraction, Modifier.weight(1f).height(6.dp), Pixel.Accent)
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+        HeroBackdrop(Scene.month(today.monthValue), scroll)
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    val (line, fraction) = yearProgress(today)
+                    Text(dateText(today), style = MaterialTheme.typography.headlineLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(line, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.width(12.dp))
+                        PixelBar(fraction, Modifier.weight(1f).height(6.dp), Pixel.Accent)
+                    }
                 }
-                UpdateBanner(Modifier.padding(top = 16.dp))
+                // Outside the key: a task being typed at midnight is not lost.
+                val taskDraft = rememberSaveable { mutableStateOf("") }
+                key(today) {
+                    DayPage(today, today, nav, taskDraft) {
+                        UpdateBanner()
+                        if (today < YEAR_START) PixelButton("Plan the first day", { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+                    }
+                }
             }
-            if (today < YEAR_START) PixelButton("Plan the first day", { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
-            // Outside the key: a task being typed at midnight is not lost.
-            val taskDraft = rememberSaveable { mutableStateOf("") }
-            key(today) { DayPage(today, today, nav, taskDraft) }
         }
     }
 }

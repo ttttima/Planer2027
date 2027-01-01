@@ -127,10 +127,10 @@ object Scenes {
 
 /**
  * Wide pixel-art landscapes that fill any size without stretching. Big ones twinkle a little, unless [animated] is false,
- * the system's animations are off or the app is in the background.
+ * the system's animations are off or the app is in the background. Without [sparks] only the painting itself is drawn.
  */
 @Composable
-fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = true, look: Look = Pixel.look) {
+fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = true, look: Look = Pixel.look, sparks: Boolean = true) {
     val frame = remember { mutableIntStateOf(0) }
     var big by remember { mutableStateOf(false) }
     val minWidth = with(LocalDensity.current) { 200.dp.roundToPx() }
@@ -151,7 +151,7 @@ fun PixelScene(scene: Scene, modifier: Modifier = Modifier, animated: Boolean = 
             val x = p.fit.left(w); val y = p.fit.top(h)
             onDrawBehind {
                 drawImage(image, dstOffset = IntOffset(x, y), dstSize = IntSize(p.fit.w * k, p.fit.h * k), filterQuality = FilterQuality.None)
-                for (s in p.motion.frame(frame.intValue)) drawRect(Color(s.color), Offset((x + s.x * k).toFloat(), (y + s.y * k).toFloat()), Size(k.toFloat(), k.toFloat()))
+                if (sparks) for (s in p.motion.frame(frame.intValue)) drawRect(Color(s.color), Offset((x + s.x * k).toFloat(), (y + s.y * k).toFloat()), Size(k.toFloat(), k.toFloat()))
             }
         },
     )
