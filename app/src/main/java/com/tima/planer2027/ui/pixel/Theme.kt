@@ -28,7 +28,8 @@ object Pixel {
     val Stone = Color(0xFF2A1B4D)
     /** Borders. */
     val Edge = Color(0xFF4B3285)
-    val Violet = Color(0xFF8B5CF6)
+    /** Readable as text on Crypt, and Void is readable on it. */
+    val Violet = Color(0xFF9467F8)
     val Lilac = Color(0xFFC4A7FF)
     /** Main text. */
     val Moon = Color(0xFFF0E8FF)
@@ -51,6 +52,15 @@ object Pixel {
         score >= 50 -> Violet
         score >= 30 -> Color(0xFF6D3FC4)
         else -> Color(0xFF8A2C5C)
+    }
+    /** Text and icons on top of a [score] coloured background. */
+    fun onScore(score: Int?): Color = if (score != null && score >= 50) Void else Moon
+    /** The same scale for text on panels: the two darkest steps of [score] are too dim to read there. */
+    fun scoreText(score: Int?): Color = when {
+        score == null -> Mist
+        score >= 50 -> score(score)
+        score >= 30 -> Color(0xFFA584EE)
+        else -> Color(0xFFE56A9C)
     }
 }
 
