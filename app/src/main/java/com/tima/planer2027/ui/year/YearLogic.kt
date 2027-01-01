@@ -70,11 +70,44 @@ internal fun yearProgressText(today: LocalDate): String = when {
     else -> "Day ${daysBegun(today)} of ${YEAR_START.lengthOfYear()}"
 }
 
-/** The day whose cell is nearest to a touch; rows are months and columns days. */
-internal fun heatmapDay(x: Float, y: Float, cellWidth: Float, rowHeight: Float): LocalDate {
-    val month = YearMonth.of(PLAN_YEAR, (y / rowHeight).toInt().coerceIn(0, 11) + 1)
-    return month.atDay((x / cellWidth).toInt().coerceIn(0, month.lengthOfMonth() - 1) + 1)
+/**
+ * Twelve small calendars of square cells, [columns] side by side, in whole pixels so the squares stay crisp.
+ * [gutter] is the least space between two of them, [label] the height of a month's name, [between] the space between two rows.
+ */
+internal class YearGrid(private val width: Int, val columns: Int, gutter: Int, private val label: Int, between: Int) {
+    /** From one cell to the next, with the gap. */
+    val pitch = ((width - gutter * (columns - 1)) / columns / 7).coerceAtLeast(2)
+    val gap = (pitch / 6).coerceAtLeast(1)
+    val cell = pitch - gap
+    val monthWidth = 7 * pitch - gap
+    private val weeks = (1..12).map { calendarWeeks(YearMonth.of(PLAN_YEAR, it)).size }
+    /** A row is as high as its longest month. */
+    private val tops = weeks.chunked(columns).runningFold(0) { y, row -> y + label + row.max() * pitch - gap + between }
+    val height = tops.last() - between
+
+    fun left(month: Int) = (month - 1) % columns * (width - monthWidth) / (columns - 1)
+    /** The top of its name; the cells begin [label] lower. */
+    fun top(month: Int) = tops[(month - 1) / columns]
+    fun monthHeight(month: Int) = label + weeks[month - 1] * pitch - gap
+
+    private fun lead(month: Int) = LocalDate.of(PLAN_YEAR, month, 1).dayOfWeek.value - 1
+    fun x(day: LocalDate) = left(day.monthValue) + (day.dayOfWeek.value - 1) * pitch
+    fun y(day: LocalDate) = top(day.monthValue) + label + (lead(day.monthValue) + day.dayOfMonth - 1) / 7 * pitch
+
+    /** The day whose cell is nearest to a touch. */
+    fun day(x: Float, y: Float): LocalDate {
+        val row = (tops.dropLast(1).indexOfLast { it <= y }).coerceAtLeast(0)
+        val column = (0 until columns).minBy { abs(left(it + 1) + monthWidth / 2f - x) }
+        val month = YearMonth.of(PLAN_YEAR, row * columns + column + 1)
+        val week = ((y - tops[row] - label) / pitch).toInt().coerceIn(0, weeks[month.monthValue - 1] - 1)
+        val weekday = ((x - left(month.monthValue)) / pitch).toInt().coerceIn(0, 6)
+        return month.atDay((week * 7 + weekday - lead(month.monthValue) + 1).coerceIn(1, month.lengthOfMonth()))
+    }
 }
+
+/** Cards side by side: 2, 3 or 4, all of which divide twelve, each wide enough for its text. Content is never wider than 720dp. */
+internal fun galleryColumns(screenWidthDp: Int, fontScale: Float): Int =
+    (minOf(screenWidthDp, 720) / (160 * fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 4)
 
 /** Whole weeks, Monday first; null outside the month. */
 internal fun calendarWeeks(month: YearMonth): List<List<LocalDate?>> {
@@ -118,12 +151,12 @@ internal fun change(now: Int?, before: Int?, beforeName: String, lessIsBetter: B
     return Change("${format(abs(d))} ${if (d > 0) "more" else "less"} than $beforeName", (d < 0) == lessIsBetter)
 }
 
-/** Open quests from today on, then the ones whose day has passed; each in date order. */
-internal fun openQuests(month: YearMonth, days: Map<LocalDate, DayData>, today: LocalDate): Pair<List<Task>, List<Task>> =
+/** Open tasks from today on, then the ones whose day has passed; each in date order. */
+internal fun openTasks(month: YearMonth, days: Map<LocalDate, DayData>, today: LocalDate): Pair<List<Task>, List<Task>> =
     days.values.filter { YearMonth.from(it.date) == month }.sortedBy { it.date }
         .flatMap { d -> d.tasks.filter { !it.done } }.partition { it.day >= today }
 
-/** Days a new quest can be planned for: none once the month is over. */
+/** Days a new task can be planned for: none once the month is over. */
 internal fun plannableDays(month: YearMonth, today: LocalDate): List<LocalDate> =
     (1..month.lengthOfMonth()).map(month::atDay).filter { it >= today }
 
