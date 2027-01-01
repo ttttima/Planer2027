@@ -1,0 +1,48 @@
+package com.tima.planer2027
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import com.tima.planer2027.track.Trackers
+import com.tima.planer2027.ui.AppRoot
+import com.tima.planer2027.ui.Dest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    /** A screen asked for by a notification or the widget; AppRoot opens it and sets null. */
+    private val requested = MutableStateFlow<Dest?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        if (savedInstanceState == null) requested.value = destOf(intent)
+        setContent { AppRoot(requested) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requested.value = destOf(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may have just granted a permission in system settings.
+        Trackers.start(this)
+        lifecycleScope.launch { Trackers.sync(this@MainActivity) }
+    }
+
+    companion object {
+        private const val EXTRA_DEST = "dest"
+        /** Opens the app on [dest]. */
+        fun intent(context: Context, dest: Dest): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_DEST, dest.encode()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        private fun destOf(intent: Intent): Dest? = intent.getStringExtra(EXTRA_DEST)?.let(Dest::decode)
+    }
+}
