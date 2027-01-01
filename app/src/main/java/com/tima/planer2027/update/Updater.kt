@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.core.content.IntentCompat
 import com.tima.planer2027.BuildConfig
 import com.tima.planer2027.R
 import kotlinx.coroutines.CancellationException
@@ -62,6 +63,10 @@ class Updater private constructor(private val context: Context) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
+    private val _confirmation = MutableStateFlow<Intent?>(null)
+    /** Android's "Update this app?" screen while it waits for an answer. */
+    val confirmation: StateFlow<Intent?> = _confirmation.asStateFlow()
+
     private val _autoCheck = MutableStateFlow(prefs.getBoolean(KEY_AUTO, true))
     /** The user's "Check automatically" switch. */
     val autoCheck: StateFlow<Boolean> = _autoCheck.asStateFlow()
@@ -105,6 +110,7 @@ class Updater private constructor(private val context: Context) {
             return
         }
         job = scope.launch {
+            _confirmation.value = null
             _state.value = UpdateState.Downloading(release, 0f)
             try {
                 withContext(Dispatchers.IO) {
@@ -133,8 +139,29 @@ class Updater private constructor(private val context: Context) {
         (state.value as? UpdateState.NeedsInstallPermission)?.let { if (canInstall()) downloadAndInstall(it.release) }
     }
 
+    /**
+     * Opens Android's confirmation. Android silently ignores this while the app is in the
+     * background, so the card offers it again.
+     */
+    fun showConfirmation() {
+        val intent = _confirmation.value ?: return
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "confirmation failed", e)
+            val release = (state.value as? UpdateState.Installing)?.release
+            _state.value = UpdateState.Failed(R.string.update_install_failed, e.message ?: e.javaClass.simpleName, release)
+        }
+    }
+
+    internal fun onConfirmationNeeded(intent: Intent) {
+        _confirmation.value = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        showConfirmation()
+    }
+
     /** Called by [InstallResultReceiver] with the installer's result. */
     internal fun onInstallResult(status: Int, message: String?) {
+        _confirmation.value = null
         val release = (state.value as? UpdateState.Installing)?.release
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> return // the process is replaced by the new version
@@ -190,6 +217,15 @@ class Updater private constructor(private val context: Context) {
             }
         }
         val sessionId = installer.createSession(params)
+        try {
+            commit(installer, sessionId, apk)
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(sessionId) } // or its copy of the APK stays on the phone
+            throw e
+        }
+    }
+
+    private fun commit(installer: PackageInstaller, sessionId: Int, apk: File) {
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
                 session.openWrite("base.apk", 0, apk.length()).use { out ->
@@ -252,13 +288,7 @@ class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirm = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            } else {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            }
-            confirm?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let(Updater.get(context)::onConfirmationNeeded)
             return
         }
         Updater.get(context).onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))

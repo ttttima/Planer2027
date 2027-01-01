@@ -1,9 +1,132 @@
 package com.tima.planer2027.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.tima.planer2027.ui.Nav
-import java.time.LocalDate
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tima.planer2027.PlanerApp
+import com.tima.planer2027.notify.DayResults
+import com.tima.planer2027.planer
+import com.tima.planer2027.track.Trackers
+import com.tima.planer2027.ui.pixel.ButtonKind
+import com.tima.planer2027.ui.pixel.Pixel
+import com.tima.planer2027.ui.pixel.PixelBar
+import com.tima.planer2027.ui.pixel.PixelButton
+import com.tima.planer2027.ui.pixel.PixelCheckRow
+import com.tima.planer2027.ui.pixel.PixelPanel
+import com.tima.planer2027.ui.pixel.PixelScene
+import com.tima.planer2027.ui.pixel.Scene
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private const val LAST_PAGE = 3
 
 /** Shown until settings.onboarded is true. Handles its own system bar insets. */
 @Composable
-fun OnboardingScreen() = Unit
+fun OnboardingScreen() {
+    val app = LocalContext.current.planer
+    val settings by app.settings.settings.collectAsStateWithLifecycle()
+    val gate = rememberAccessGate()
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    /** Bit per entry of STARTER_HABITS. */
+    var picked by rememberSaveable { mutableIntStateOf(0) }
+    var finishing by remember { mutableStateOf(false) }
+    BackHandler(page > 0 && !finishing) { page-- }
+
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        // Every page starts at its top.
+        key(page) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                PixelScene(Scene.CASTLE, Modifier.fillMaxWidth().height(if (page == 0) 200.dp else 96.dp))
+                when (page) {
+                    0 -> Welcome()
+                    1 -> {
+                        Title("Your goals", "They decide how your days are scored. You can change them any time in Settings.")
+                        PixelPanel(Modifier.fillMaxWidth()) { GoalSteppers(settings, app.settings::update) }
+                    }
+                    2 -> {
+                        Title("Let it watch", "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.")
+                        gate.error?.let { StatusText(it, Pixel.Blood) }
+                        ACCESS_ORDER.filter(gate::supported).forEach { a ->
+                            key(a) { PixelPanel(Modifier.fillMaxWidth(), if (gate.has(a)) Pixel.Violet else Pixel.Edge) { AccessRow(gate, a) } }
+                        }
+                    }
+                    else -> {
+                        Title("First habits", "Pick a few to start with, or none. Add your own in Settings.")
+                        PixelPanel(Modifier.fillMaxWidth()) {
+                            STARTER_HABITS.forEachIndexed { i, h ->
+                                PixelCheckRow(h.name, picked shr i and 1 == 1, { picked = picked xor (1 shl i) }, icon = h.icon)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        PixelBar((page + 1f) / (LAST_PAGE + 1))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (page > 0) PixelButton("Back", { page-- }, Modifier.weight(1f), ButtonKind.SECONDARY, enabled = !finishing)
+            PixelButton(
+                when (page) { 0 -> "Begin"; LAST_PAGE -> "Enter"; else -> "Next" },
+                {
+                    if (page < LAST_PAGE) page++ else {
+                        finishing = true
+                        finish(app, STARTER_HABITS.filterIndexed { i, _ -> picked shr i and 1 == 1 })
+                    }
+                },
+                Modifier.weight(1f), enabled = !finishing,
+            )
+        }
+    }
+}
+
+private fun finish(app: PlanerApp, habits: List<StarterHabit>) = app.scope.launch {
+    // Android may have closed the app halfway through an earlier try.
+    runCatching {
+        val have = app.repo.habits().first().map { it.name }
+        habits.filter { it.name !in have }.forEach { app.repo.addHabit(it.name, it.icon.name) }
+    }
+    app.settings.update { it.copy(onboarded = true) }
+    DayResults.schedule(app)
+    Trackers.start(app)
+    Trackers.sync(app)
+}
+
+@Composable
+private fun Title(title: String, text: String) {
+    Text(title, style = MaterialTheme.typography.headlineMedium)
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.Mist)
+}
+
+@Composable
+private fun Welcome() {
+    Text("Planer 2027", Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+    Text(
+        "Twelve months lie ahead. Plan your days, let the phone keep watch, and face your score from 0 to 100 every night.",
+        Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+    )
+    Text("Everything stays on this phone.", Modifier.fillMaxWidth(), color = Pixel.Mist, textAlign = TextAlign.Center)
+}
