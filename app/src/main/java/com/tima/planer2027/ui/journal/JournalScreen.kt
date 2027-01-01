@@ -78,15 +78,15 @@ fun JournalScreen(nav: Nav) {
     var draftDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val promptDay = draftDay?.let(LocalDate::ofEpochDay) ?: today
 
-    val entries = loaded
+    // Nothing before the first data: a shorter list would forget where the user had scrolled to.
+    val entries = loaded ?: return
     val searching = query.isNotBlank()
-    val groups = remember(entries, query) { sections(search(entries.orEmpty(), query)) }
-    val memory = remember(entries, today) { memoryOf(entries.orEmpty(), today) }
-    val streak = remember(entries, today) { learningStreak(entries.orEmpty(), today) }
+    val groups = remember(entries, query) { sections(search(entries, query)) }
+    val memory = remember(entries, today) { memoryOf(entries, today) }
+    val streak = remember(entries, today) { learningStreak(entries, today) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item("title") { ScreenHeader("Grimoire", null) }
-        if (entries == null) return@LazyColumn
 
         if (!searching && (draft.isNotBlank() || entries.none { it.date == promptDay && it.learned.isNotBlank() })) item("prompt") {
             PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Violet) {
@@ -137,7 +137,7 @@ fun JournalScreen(nav: Nav) {
             else item("found") { Text(if (n == 1) "1 day found" else "$n days found", color = Pixel.Mist, style = MaterialTheme.typography.bodyMedium) }
         } else if (memory != null) item("memory") {
             val e = memory.entry
-            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Gold, onClick = { nav.open(Dest.Day(e.date)) }) {
+            PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Gold, onClick = { nav.open(destOf(e.date)) }) {
                 SectionHeader("A memory", icon = Sprite.CANDLE)
                 Text((if (memory.monthAgo) "About a month ago, " else "") + fullDate(e.date), color = Pixel.Mist, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(4.dp))
@@ -152,10 +152,13 @@ fun JournalScreen(nav: Nav) {
                     Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.Mist)
                 }
             }
-            items(group.entries, key = { it.date.toEpochDay() }) { EntryCard(it, query) { nav.open(Dest.Day(it.date)) } }
+            items(group.entries, key = { it.date.toEpochDay() }) { EntryCard(it, query) { nav.open(destOf(it.date)) } }
         }
     }
 }
+
+/** Day pages cover only the planner's year; the results screen takes any day. */
+private fun destOf(d: LocalDate) = if (d.year == PLAN_YEAR) Dest.Day(d) else Dest.Results(d)
 
 private fun fullDate(d: LocalDate) = dateText(d) + if (d.year == PLAN_YEAR) "" else " ${d.year}"
 

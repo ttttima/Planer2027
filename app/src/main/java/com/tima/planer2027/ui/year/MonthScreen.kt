@@ -53,6 +53,7 @@ import com.tima.planer2027.data.MonthPage
 import com.tima.planer2027.data.PLAN_YEAR
 import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Task
+import com.tima.planer2027.ui.pixel.PixelIcon
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
@@ -307,6 +308,18 @@ private fun SummaryPanel(now: MonthSummary, last: MonthSummary, lastName: String
 
 @Composable
 private fun QuestRow(task: Task, app: PlanerApp, nav: Nav) {
+    // A quest planned for later is opened, not ticked off by a stray tap.
+    if (task.day > LocalDate.now()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open day", role = Role.Button) { nav.open(Dest.Day(task.day)) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelIcon(Sprite.SCROLL, null, size = 24.dp)
+            Text(task.title, Modifier.weight(1f).padding(horizontal = 12.dp))
+            Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.Lilac, maxLines = 1)
+        }
+        return
+    }
     PixelCheckRow(task.title, task.done, { done -> app.writeInOrder { updateTask(task.copy(done = done)) } }, trailing = {
         Box(
             Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(onClickLabel = "Open day", role = Role.Button) { nav.open(Dest.Day(task.day)) }.padding(start = 8.dp),

@@ -48,15 +48,17 @@ object Scoring {
         // Full points up to the goal, none at twice the goal.
         ScorePart.SCREEN -> day[Metric.SCREEN_MIN]?.let { (2f - it.toFloat() / g.screenMin.coerceAtLeast(1)).coerceIn(0f, 1f) }
         ScorePart.OUTDOOR -> reach(day[Metric.OUTDOOR_MIN], g.outdoorMin)
-        // These are things only the user does: nothing entered means not done.
-        ScorePart.WATER -> reach(day[Metric.WATER_ML] ?: 0, g.waterMl)
-        ScorePart.WORKOUT -> reach(day[Metric.WORKOUT_MIN] ?: 0, g.workoutMin)
+        // These are things only the user does: nothing entered means not done, once there was an app to enter them in.
+        ScorePart.WATER -> reach(day[Metric.WATER_ML] ?: unused(day), g.waterMl)
+        ScorePart.WORKOUT -> reach(day[Metric.WORKOUT_MIN] ?: unused(day), g.workoutMin)
         ScorePart.STEPS -> reach(day[Metric.STEPS], g.steps)
         ScorePart.SLEEP -> reach(day[Metric.SLEEP_MIN], g.sleepMin)
         ScorePart.TASKS -> if (day.tasks.isEmpty()) null else day.tasks.count { it.done }.toFloat() / day.tasks.size
         ScorePart.HABITS -> if (day.habits.isEmpty()) null else day.habits.count { it.done }.toFloat() / day.habits.size
-        ScorePart.LEARNED -> if (day.learned.isBlank()) 0f else 1f
+        ScorePart.LEARNED -> if (day.learned.isNotBlank()) 1f else unused(day)?.toFloat()
     }
+
+    private fun unused(day: DayData): Int? = if (day.usedApp) 0 else null
 
     private fun reach(value: Int?, goal: Int): Float? = value?.let { (it.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f) }
 

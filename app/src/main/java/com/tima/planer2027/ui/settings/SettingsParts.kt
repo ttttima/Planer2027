@@ -123,6 +123,7 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
                     ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Void else Pixel.Moon, maxLines = 1) }
                 }
             }
+            if (habit != null && days != habit.daysMask) Text("The new days also apply to past days.", style = MaterialTheme.typography.bodySmall, color = Pixel.Mist)
             if (habit != null) PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER, Sprite.TRASH)
         }
         Spacer(Modifier.height(12.dp))

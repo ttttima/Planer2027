@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,16 +42,20 @@ import java.time.LocalDate
  * text typed before midnight stays with the day it was typed on.
  */
 @Composable
-internal fun DayPage(date: LocalDate, today: LocalDate, nav: Nav) {
+internal fun DayPage(date: LocalDate, today: LocalDate, nav: Nav, questDraft: MutableState<String> = rememberSaveable { mutableStateOf("") }) {
     val app = LocalContext.current.planer
     val settings by app.settings.settings.collectAsStateWithLifecycle()
     val loaded by remember(date) { app.repo.day(date) }.collectAsStateWithLifecycle(null)
-    val day = loaded ?: return
+    val day = loaded ?: run {
+        // Tall while loading, or coming back to the page would lose the scroll position.
+        Spacer(Modifier.height(4000.dp))
+        return
+    }
     val isToday = date == today
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         if (date > today) {
             Hint("This day has not come yet. Plan it; the score begins at midnight.")
-            QuestsBlock(day, today)
+            QuestsBlock(day, today, questDraft)
             HabitsBlock(day, today)
             NoteBlock(day)
             return@Column
@@ -64,7 +69,7 @@ internal fun DayPage(date: LocalDate, today: LocalDate, nav: Nav) {
         WaterTile(day, settings) { editing = it }
         WorkoutTile(day, settings) { editing = it }
         MoodBlock(day)
-        QuestsBlock(day, today, before?.tasks.orEmpty().filter { !it.done })
+        QuestsBlock(day, today, questDraft, before?.tasks.orEmpty().filter { !it.done })
         HabitsBlock(day, today)
         LearnedBlock(day, isToday)
         NoteBlock(day)

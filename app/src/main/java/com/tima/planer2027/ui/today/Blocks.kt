@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,11 +77,11 @@ private fun prioritySprite(p: Int): Sprite? = if (p <= 0) null else if (p == 1) 
 
 /** [yesterday]: unfinished quests to offer, only for today. */
 @Composable
-internal fun QuestsBlock(day: DayData, today: LocalDate, yesterday: List<Task> = emptyList()) {
+internal fun QuestsBlock(day: DayData, today: LocalDate, draft: MutableState<String>, yesterday: List<Task> = emptyList()) {
     val context = LocalContext.current
     val future = day.date > today
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
-    var title by rememberSaveable { mutableStateOf("") }
+    var title by draft
     fun add() {
         val t = title.trim()
         if (t.isEmpty()) return

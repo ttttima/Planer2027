@@ -27,6 +27,7 @@ import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.Sprite
 import com.tima.planer2027.ui.pixel.Sprites
 import com.tima.planer2027.widget.PlannerWidget
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -240,7 +241,14 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         DayResults.schedule(app)
         runCatching { Trackers.start(app) }
-        finishLater(app, 8_000) { PlannerWidget.refresh(app) }
+        finishLater(app, 9_000) {
+            PlannerWidget.refresh(app)
+            if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                // Right after an update the launcher may not know the new app yet and shows an error instead of the widget.
+                delay(6_000)
+                PlannerWidget.refresh(app)
+            }
+        }
     }
 }
 

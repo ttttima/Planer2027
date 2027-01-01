@@ -16,10 +16,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** All planner data, in one SQLite file. Flows re-emit after every write. */
 class Repository(context: Context, private val settings: SettingsStore) {
+    private val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0L)
+        .let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() }
     private val helper = Db(context.applicationContext)
     private val db: SQLiteDatabase get() = helper.writableDatabase
     private val version = MutableStateFlow(0L)
@@ -70,6 +74,8 @@ class Repository(context: Context, private val settings: SettingsStore) {
             .list { it.getLong(0) to (it.getString(1) to it.getString(2)) }.toMap()
         val apps = db.rawQuery("SELECT day, pkg, label, minutes FROM app_usage WHERE day BETWEEN ? AND ? ORDER BY minutes DESC", a)
             .list { it.getLong(0) to AppUsage(it.getString(1), it.getString(2), it.getInt(3)) }.groupBy({ it.first }, { it.second })
+        // An imported backup can hold days from before this install, so a day with own entries counts as used too.
+        val firstDay = minOf(installed, habits.minOfOrNull { it.second } ?: Long.MAX_VALUE)
         return (from.toEpochDay()..to.toEpochDay()).associate { e ->
             val date = LocalDate.ofEpochDay(e)
             date to DayData(
@@ -77,6 +83,7 @@ class Repository(context: Context, private val settings: SettingsStore) {
                 habits.filter { (h, created, archived) -> e in created..<archived && h.isDue(date) }
                     .map { HabitStatus(it.first, (it.first.id to e) in checks) },
                 texts[e]?.first.orEmpty(), texts[e]?.second.orEmpty(), apps[e].orEmpty(),
+                usedApp = e >= firstDay || e in texts || metrics[e]?.values?.any { it.manual != null } == true,
             )
         }
     }

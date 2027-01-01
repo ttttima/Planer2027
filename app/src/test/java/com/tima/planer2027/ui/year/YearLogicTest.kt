@@ -30,7 +30,7 @@ class YearLogicTest {
 
     @Test fun `overview ignores days to come and takes the first best day`() {
         val o = yearOverview(mapOf(d(1, 1) to 50, d(1, 2) to 81, d(2, 1) to 81, d(2, 9) to 100), d(2, 1))
-        assertEquals(71, o.average)
+        assertEquals(66, o.average) // Without today, which is not over.
         assertEquals(d(1, 2) to 81, o.best)
         assertEquals(MonthCard(1, 66, 2), o.months[0])
         assertEquals(MonthCard(2, 81, 1), o.months[1])
@@ -73,9 +73,9 @@ class YearLogicTest {
             day(d(2, 9), Metric.WATER_ML to 500),
         )
         val s = monthSummary(YearMonth.of(2027, 2), days, mapOf(d(1, 31) to 99, d(2, 1) to 40, d(2, 3) to 61, d(2, 9) to 100), d(2, 3))
-        assertEquals(51, s.average)
+        assertEquals(40, s.average) // Without today, which is not over.
         assertEquals(d(2, 3) to 61, s.best)
-        assertEquals(MetricSummary(301, 151, 2), s.metrics[Metric.SCREEN_MIN])
+        assertEquals(MetricSummary(301, 100, 2), s.metrics[Metric.SCREEN_MIN])
         assertEquals(1, s.workouts)
         assertNull(s.metrics[Metric.WATER_ML])
         assertNull(monthSummary(YearMonth.of(2027, 3), days, emptyMap(), d(2, 3)).workouts)

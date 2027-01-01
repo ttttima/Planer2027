@@ -92,11 +92,20 @@ internal fun readTimeline(raw: List<RawEvent>, now: Long): Timeline {
     val firstLock = events.firstOrNull { it.type == Event.KEYGUARD_SHOWN || it.type == Event.KEYGUARD_HIDDEN }
     val screen = Switch(); val usable = Switch()
     val activities = HashMap<Pair<String, String>, Switch>()
+    // A closed activity reports "stopped" late, when another one of the same class may already be in front.
+    val paused = HashMap<Pair<String, String>, Int>()
     val unlocks = ArrayList<Long>()
     var locked = firstLock?.type == Event.KEYGUARD_HIDDEN
     var previous = 0L
-    fun allOff(time: Long) { screen.set(false, time); activities.values.forEach { it.set(false, time) } }
+    // A phone can log "screen on" before "started up", so after a start the first app in front means it is on.
+    var starting = false
+    fun allOff(time: Long) { screen.set(false, time); activities.values.forEach { it.set(false, time) }; paused.clear() }
     for (e in events) {
+        when (e.type) {
+            Event.SCREEN_INTERACTIVE, Event.SCREEN_NON_INTERACTIVE -> starting = false
+            Event.DEVICE_STARTUP -> starting = true
+            Event.ACTIVITY_RESUMED -> if (starting && hasScreen) screen.set(true, e.time)
+        }
         when (e.type) {
             Event.SCREEN_INTERACTIVE -> screen.set(true, e.time)
             Event.SCREEN_NON_INTERACTIVE, Event.DEVICE_SHUTDOWN -> allOff(e.time)
@@ -106,7 +115,11 @@ internal fun readTimeline(raw: List<RawEvent>, now: Long): Timeline {
             Event.KEYGUARD_HIDDEN -> { if (locked) unlocks += e.time; locked = false }
             // The same numbers as MOVE_TO_FOREGROUND and MOVE_TO_BACKGROUND before Android 10.
             Event.ACTIVITY_RESUMED -> activities.getOrPut(e.pkg to e.cls) { Switch() }.set(true, e.time)
-            Event.ACTIVITY_PAUSED, Event.ACTIVITY_STOPPED -> activities[e.pkg to e.cls]?.set(false, e.time)
+            Event.ACTIVITY_PAUSED -> { val key = e.pkg to e.cls; activities[key]?.set(false, e.time); paused[key] = (paused[key] ?: 0) + 1 }
+            Event.ACTIVITY_STOPPED -> {
+                val key = e.pkg to e.cls; val n = paused[key] ?: 0
+                if (n > 0) paused[key] = n - 1 else activities[key]?.set(false, e.time)
+            }
         }
         usable.set(screen.isOn && !locked, e.time)
         previous = e.time

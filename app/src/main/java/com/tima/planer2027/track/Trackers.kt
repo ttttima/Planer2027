@@ -120,6 +120,9 @@ object Trackers {
         if (before != null) Usage.startToday(app, zone)
     }
 
+    /** After a backup was restored: this phone's own events must not replace the days that came with it. */
+    fun onImported(context: Context) = Usage.startToday(context.applicationContext, ZoneId.systemDefault())
+
     /** Whether [access] is granted now. For Health Connect, as of the last sync or [refreshHealth]. */
     fun has(context: Context, access: Access): Boolean = when (access) {
         Access.USAGE -> hasUsage(context)

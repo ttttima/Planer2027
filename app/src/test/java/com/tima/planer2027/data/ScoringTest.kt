@@ -38,4 +38,9 @@ class ScoringTest {
         assertEquals(false, weekdays.isDue(date.plusDays(1)))
     }
     @Test fun allWeightsZeroIsNoScore() = assertNull(total(day(*perfect), weights.mapValues { 0 }))
+    @Test fun daysBeforeTheInstallCountOnlyWhatIsKnown() {
+        val d = day(Metric.SCREEN_MIN to 100, Metric.SLEEP_MIN to 480)
+        assertEquals(46, total(d))
+        assertEquals(100, total(d.copy(usedApp = false)))
+    }
 }

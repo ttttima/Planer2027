@@ -17,6 +17,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
@@ -37,7 +38,9 @@ import com.tima.planer2027.ui.pixel.Sprites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,11 +67,17 @@ class OutdoorService : Service() {
     private var sampledAt = 0L
     private var steps: Long? = null
     private var still = 0
+    private var sampling: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!wanted(this)) { stopSelf(); return START_NOT_STICKY }
+        if (!wanted(this)) {
+            // Once started as a foreground service it must show up, even only to stop.
+            if (!inForeground && Build.VERSION.SDK_INT < 31) runCatching { startForeground(NOTIFICATION, notification("Watching the sky")) }
+            stopSelf()
+            return START_NOT_STICKY
+        }
         // Again when the app is in front: that renews the right to use location.
         if (!inForeground || Trackers.visible()) {
             try {
@@ -96,7 +105,9 @@ class OutdoorService : Service() {
         wakeLock.acquire(MINUTE_MS)
         // A listener alarm needs no exact alarm permission and wakes the phone, unlike delay().
         alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + SAMPLE_EVERY_MS, "planer:outdoors", onAlarm, main)
-        scope.launch {
+        // The last look may still hang in a location service that does not answer.
+        if (sampling?.isActive == true) return
+        sampling = scope.launch {
             try {
                 if (wanted(this@OutdoorService)) sample() else stopSelf()
             } catch (e: CancellationException) {
@@ -135,7 +146,7 @@ class OutdoorService : Service() {
 
     /** What the receiver sees now; null if it is switched off or stays silent. */
     @SuppressLint("MissingPermission") // Checked by wanted(); if revoked meanwhile, sampleNow catches it.
-    private suspend fun look(): SkyView? = withContext(Dispatchers.Main) {
+    private suspend fun look(): SkyView? = withContext(receiver) {
         if (LocationManager.GPS_PROVIDER !in locations.allProviders || !locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) return@withContext null
         var signal: Float? = null; var used = 0; var fix: Location? = null
         val sky = object : GnssStatus.Callback() {
@@ -148,8 +159,8 @@ class OutdoorService : Service() {
         val place = LocationListenerCompat { fix = it }
         fun view() = signal?.let { s -> SkyView(s, used, fix?.takeIf { it.hasAccuracy() }?.accuracy, fix?.takeIf { it.hasSpeed() }?.speed) }
         try {
-            locations.registerGnssStatusCallback(sky, main)
-            locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, place, Looper.getMainLooper())
+            locations.registerGnssStatusCallback(sky, receiverHandler)
+            locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, place, receiverHandler.looper)
             for (second in 1..LOOK_SECONDS) {
                 delay(1000)
                 val v = view() ?: continue
@@ -166,7 +177,7 @@ class OutdoorService : Service() {
     private suspend fun show(outdoors: Boolean?, today: LocalDate) {
         val minutes = planer.repo.dayNow(today)[Metric.OUTDOOR_MIN] ?: 0
         val text = when (outdoors) {
-            null -> if (locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Looking for satellites" else "Location is switched off"
+            null -> if (withContext(receiver) { locations.isProviderEnabled(LocationManager.GPS_PROVIDER) }) "Looking for satellites" else "Location is switched off"
             true -> "Outdoors now. Today: ${minutesText(minutes)}"
             false -> "Indoors now. Today: ${minutesText(minutes)}"
         }
@@ -201,6 +212,10 @@ class OutdoorService : Service() {
 
         @Volatile private var running = false
 
+        /** Calls to the location service can hang for seconds: never on the main thread, or the whole app freezes. */
+        private val receiverHandler by lazy { Handler(HandlerThread("satellites").apply { start() }.looper) }
+        private val receiver by lazy { receiverHandler.asCoroutineDispatcher() }
+
         private fun wanted(context: Context) = context.planer.settings.settings.value.trackOutdoors && Trackers.has(context, Access.LOCATION)
 
         /** Starts or stops it to match settings and permissions. */
@@ -211,8 +226,9 @@ class OutdoorService : Service() {
                 !wanted(context) -> context.stopService(intent)
                 // From the background, location works only if allowed all the time.
                 visible || !running && Trackers.has(context, Access.BACKGROUND_LOCATION) ->
-                    // Not startForegroundService: that crashes the app if the system then refuses the foreground.
-                    context.startService(intent)
+                    // Before Android 12 only this is allowed from the background, and the foreground is never refused. From 12 on
+                    // it would crash the app if the system refuses the foreground, and boot and updates allow a plain start.
+                    if (Build.VERSION.SDK_INT < 31 && !visible) context.startForegroundService(intent) else context.startService(intent)
             }
         }
 

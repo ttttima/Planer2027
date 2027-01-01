@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.YEAR_START
@@ -44,7 +46,9 @@ fun TodayScreen(nav: Nav) {
                 UpdateBanner(Modifier.padding(top = 12.dp))
             }
             if (today < YEAR_START) PixelButton("Plan the first day", { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
-            key(today) { DayPage(today, today, nav) }
+            // Outside the key: a quest being typed at midnight is not lost.
+            val questDraft = rememberSaveable { mutableStateOf("") }
+            key(today) { DayPage(today, today, nav, questDraft) }
         }
     }
 }

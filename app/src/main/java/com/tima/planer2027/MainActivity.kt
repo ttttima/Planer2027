@@ -13,7 +13,6 @@ import com.tima.planer2027.ui.AppRoot
 import com.tima.planer2027.ui.Dest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     /** A screen asked for by a notification or the widget; AppRoot opens it and sets null. */
@@ -22,7 +21,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
-        if (savedInstanceState == null) requested.value = destOf(intent)
+        // Reopened from Recents, the intent is an old one: yesterday's notification must not open again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) requested.value = destOf(intent)
         setContent { AppRoot(requested) }
     }
 

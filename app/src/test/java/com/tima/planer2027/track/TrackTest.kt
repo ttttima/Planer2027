@@ -81,6 +81,24 @@ class TrackTest {
         assertEquals(listOf(span(10, 0, 10, 5)), t.usable)
     }
 
+    @Test fun `screen on logged before the start of the phone still counts`() {
+        val t = readTimeline(listOf(
+            event(Event.SCREEN_INTERACTIVE, at(day, 10)), event(Event.DEVICE_SHUTDOWN, at(day, 10)), event(Event.DEVICE_STARTUP, at(day, 10)),
+            event(Event.ACTIVITY_RESUMED, at(day, 10), "a", "One"),
+        ), at(day, 10, 30))
+        assertEquals(listOf(span(10, 0, 10, 30)), t.usable)
+    }
+
+    @Test fun `a late stop of a closed screen does not end its successor of the same class`() {
+        val t = readTimeline(listOf(
+            event(Event.SCREEN_INTERACTIVE, at(day, 10)),
+            event(Event.ACTIVITY_RESUMED, at(day, 10), "a", "One"), event(Event.ACTIVITY_PAUSED, at(day, 10, 5), "a", "One"),
+            event(Event.ACTIVITY_RESUMED, at(day, 10, 5), "a", "One"), event(Event.ACTIVITY_STOPPED, at(day, 10, 6), "a", "One"),
+            event(Event.ACTIVITY_PAUSED, at(day, 10, 25), "a", "One"),
+        ), at(day, 11))
+        assertEquals(25, minutesIn(t.apps.getValue("a"), daySpan(day, zone)))
+    }
+
     @Test fun `old Android without screen events uses the apps in front`() {
         val t = readTimeline(listOf(
             event(Event.ACTIVITY_RESUMED, at(day, 10), "a", "One"), event(Event.ACTIVITY_PAUSED, at(day, 10, 10), "a", "One"),

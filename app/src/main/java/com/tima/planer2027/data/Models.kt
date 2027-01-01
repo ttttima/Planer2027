@@ -52,6 +52,8 @@ data class DayData(
     val learned: String = "",
     val note: String = "",
     val apps: List<AppUsage> = emptyList(),
+    /** False for days before the app was installed, which are known only from what Android remembers. */
+    val usedApp: Boolean = true,
 ) {
     operator fun get(m: Metric): Int? = metrics[m]?.value
 }

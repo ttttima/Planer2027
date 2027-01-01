@@ -2,7 +2,7 @@ package com.tima.planer2027.ui.settings
 
 /** The licence asks to travel with the fonts. Same text as in licenses/. */
 internal val FONT_LICENCE = """
-Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: https://scripts.sil.org/OFL

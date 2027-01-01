@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
@@ -262,7 +261,7 @@ fun ScoreEmblem(score: Int?, modifier: Modifier = Modifier) {
         )
         if (rank != null) Text(
             rank.first, Modifier.at(52f), color = Pixel.onScore(score), maxLines = 1, softWrap = false,
-            style = TextStyle(fontFamily = PixelFont, fontWeight = FontWeight.Bold, fontSize = fit(0.15f), lineHeight = fit(0.15f)),
+            style = TextStyle(fontFamily = PixelFont, fontSize = fit(0.18f), lineHeight = fit(0.18f)),
         )
     }
 }
@@ -295,7 +294,7 @@ fun PixelNavBar(current: Dest, onSelect: (Dest) -> Unit, modifier: Modifier = Mo
             val pressed by touch.collectIsPressedAsState(); val focused by touch.collectIsFocusedAsState()
             val label = MaterialTheme.typography.labelSmall
             // Five tabs on a 360dp phone: labels stop growing where they would no longer fit.
-            val size = with(LocalDensity.current) { min(label.fontSize.toDp(), 14.dp).toSp() }
+            val size = with(LocalDensity.current) { min(label.fontSize.toDp(), 17.dp).toSp() }
             Column(
                 Modifier.weight(1f).heightIn(min = 56.dp).padding(horizontal = 2.dp)
                     .then(if (on || focused) Modifier.pixelFrame(Pixel.Stone, if (focused) Pixel.Gold else Pixel.Edge) else Modifier)

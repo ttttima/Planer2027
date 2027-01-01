@@ -285,7 +285,7 @@ private fun AboutPanel() = PixelPanel(Modifier.fillMaxWidth()) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Planer 2027, version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
         Text("Everything stays on this phone. The app goes online only to look for and download its own updates.", color = Pixel.Mist)
-        Text("Fonts: Pixelify Sans and Jacquard 24, under the SIL Open Font License 1.1.", color = Pixel.Mist)
+        Text("Fonts: Jersey 15 and Jacquard 24, under the SIL Open Font License 1.1.", color = Pixel.Mist)
         PixelButton("Font licences", { licence = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
     if (licence) PixelDialog("Font licences", { licence = false }) {

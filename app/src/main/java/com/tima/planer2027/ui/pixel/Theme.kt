@@ -7,12 +7,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tima.planer2027.R
@@ -64,14 +61,12 @@ object Pixel {
     }
 }
 
-@OptIn(ExperimentalTextApi::class)
-private fun pixelify(w: Int) = Font(R.font.pixelify_sans, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-/** Body and numbers. */
-val PixelFont = FontFamily(pixelify(400), pixelify(500), pixelify(600), pixelify(700))
+/** Body and numbers. One weight only: synthetic bold would blur its pixels. */
+val PixelFont = FontFamily(Font(R.font.jersey15))
 /** Pixel blackletter, only for big titles (22sp or more). */
 val GothicFont = FontFamily(Font(R.font.jacquard24))
 
-private fun body(size: Int, weight: Int = 400) = TextStyle(fontFamily = PixelFont, fontSize = size.sp, lineHeight = (size * 1.35f).sp, fontWeight = FontWeight(weight))
+private fun body(size: Int) = TextStyle(fontFamily = PixelFont, fontSize = size.sp, lineHeight = (size * 1.15f).sp)
 private fun gothic(size: Int) = TextStyle(fontFamily = GothicFont, fontSize = size.sp, lineHeight = (size * 1.1f).sp)
 
 @Composable
@@ -89,9 +84,9 @@ fun PixelTheme(content: @Composable () -> Unit) = MaterialTheme(
     typography = Typography(
         displayLarge = gothic(64), displayMedium = gothic(48), displaySmall = gothic(40),
         headlineLarge = gothic(36), headlineMedium = gothic(30), headlineSmall = gothic(26),
-        titleLarge = body(22, 600), titleMedium = body(18, 600), titleSmall = body(16, 600),
-        bodyLarge = body(17), bodyMedium = body(15), bodySmall = body(13),
-        labelLarge = body(15, 600), labelMedium = body(13, 500), labelSmall = body(12, 500),
+        titleLarge = body(26), titleMedium = body(22), titleSmall = body(19),
+        bodyLarge = body(20), bodyMedium = body(18), bodySmall = body(16),
+        labelLarge = body(18), labelMedium = body(16), labelSmall = body(14),
     ),
 ) {
     androidx.compose.runtime.CompositionLocalProvider(

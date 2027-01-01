@@ -79,7 +79,9 @@ class Updater private constructor(private val context: Context) {
     /** The start-up check: at most one answer from GitHub a day, and only if switched on. */
     fun checkIfDue() {
         val since = System.currentTimeMillis() - prefs.getLong(KEY_LAST, 0L)
-        if (_autoCheck.value && since !in 0 until DAY_MS) check()
+        // A version found earlier is looked up again: the card is gone once the app has been closed.
+        val found = _state.value is UpdateState.Idle && prefs.getBoolean(KEY_FOUND, false)
+        if (_autoCheck.value && (found || since !in 0 until DAY_MS)) check()
     }
 
     fun check() {
@@ -88,10 +90,11 @@ class Updater private constructor(private val context: Context) {
             _state.value = UpdateState.Checking
             _state.value = try {
                 val release = Releases.parseLatest(withContext(Dispatchers.IO) { latestReleaseJson() })
-                prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
+                val newer = release != null && Releases.isNewer(release, BuildConfig.VERSION_CODE)
+                prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).putBoolean(KEY_FOUND, newer).apply()
                 when {
                     release == null -> UpdateState.UpToDate(null)
-                    Releases.isNewer(release, BuildConfig.VERSION_CODE) -> UpdateState.Available(release)
+                    newer -> UpdateState.Available(release)
                     else -> UpdateState.UpToDate(release.tag)
                 }
             } catch (e: CancellationException) {
@@ -259,6 +262,7 @@ class Updater private constructor(private val context: Context) {
         private const val TAG = "Updater"
         private const val KEY_AUTO = "auto_check"
         private const val KEY_LAST = "last_check"
+        private const val KEY_FOUND = "found_newer"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         private const val LATEST_URL = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
 

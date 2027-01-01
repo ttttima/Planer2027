@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
@@ -75,15 +77,17 @@ fun StatsScreen(nav: Nav) {
     val stats by flow.collectAsStateWithLifecycle(null)
     fun show(r: DateRange) { anchor = if (today in r) null else r.from.toEpochDay() }
 
+    // Nothing before the first data: a shorter list would forget where the user had scrolled to.
+    val s = stats ?: return
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item("title") { ScreenHeader("Chronicle", null) }
         item("period") {
             PeriodPicker(
                 period, rangeTitle(period, range), canGoBack(range, today), canGoForward(range, today), isNow = today in range,
-                onPeriod = { periodName = it.name }, onShift = { show(shiftRange(period, range, it)) }, onNow = { anchor = null },
+                // The first week begins in 2026: its month and year would be empty ones.
+                onPeriod = { p -> anchor = anchor?.coerceAtLeast(minOf(YEAR_START, today).toEpochDay()); periodName = p.name }, onShift = { show(shiftRange(period, range, it)) }, onNow = { anchor = null },
             )
         }
-        val s = stats ?: return@LazyColumn
         if (s.isEmpty) item("empty") { EmptyPeriod(s.period, today in s.range) }
         else {
             val (filled, blank) = s.series.partition { it.summary != null }
@@ -192,18 +196,20 @@ private fun PointDetail(period: Period, series: Series, selected: Int?, onSelect
     val newest = series.points.indexOfLast { it.value != null }
     val index = selected?.coerceIn(0, last)
     val point = index?.let { series.points[it] }
+    // The day pages cover only the planner's year.
+    val opens = point != null && (period == Period.YEAR || point.from in YEAR_START..YEAR_END)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         PixelIconButton(Sprite.LEFT, "Previous bar", { onSelect(if (index == null) newest else index - 1) }, enabled = index == null || index > 0)
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp)
-                .then(if (point == null) Modifier else Modifier.clickable(role = Role.Button) { onOpen(point) })
+                .then(if (point == null || !opens) Modifier else Modifier.clickable(role = Role.Button) { onOpen(point) })
                 .semantics { liveRegion = LiveRegionMode.Polite },
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
             if (point == null) Text("Tap a bar for its value", style = MaterialTheme.typography.bodyMedium, color = Pixel.Mist, textAlign = TextAlign.Center)
             else {
                 Text("${pointName(period, point)}: ${pointValue(period, series.kind, point)}", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Gold)
+                if (opens) Text(if (period == Period.YEAR) "See this month" else "Open this day", style = MaterialTheme.typography.labelMedium, color = Pixel.Gold)
             }
         }
         PixelIconButton(Sprite.RIGHT, "Next bar", { onSelect(if (index == null) newest else index + 1) }, enabled = index == null || index < last)

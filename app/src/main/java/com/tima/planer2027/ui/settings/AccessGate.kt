@@ -87,7 +87,10 @@ class AccessGate internal constructor(
         waiting = waiting + access
         val permissions = Trackers.permissions(access)
         try {
+            // Not null if Health Connect itself is missing or too old: then only the store helps.
+            val store = if (access == Access.HEALTH_CONNECT) Trackers.settingsIntent(context, access) else null
             when {
+                store != null -> open(store)
                 access == Access.HEALTH_CONNECT && permissions.isNotEmpty() -> askHealth(permissions.toSet())
                 permissions.isNotEmpty() -> askRuntime(permissions)
                 else -> open(Trackers.settingsIntent(context, access) ?: appInfo())
@@ -138,6 +141,9 @@ class AccessGate internal constructor(
 
     fun refresh() {
         scope.launch {
+            status = read()
+            // Its answer is not known at once, and may have changed in its own settings.
+            Trackers.refreshHealth(context)
             val now = read()
             status = now
             val granted = now.filterValues { it == AccessStatus.GRANTED }.keys

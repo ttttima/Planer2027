@@ -58,6 +58,7 @@ class PlannerWidget : AppWidgetProvider() {
 
     companion object {
         private val drawing = Mutex()
+        private const val FIT = 0.85f
 
         /** Redraws every placed widget with the current data. */
         suspend fun refresh(context: Context) {
@@ -112,7 +113,9 @@ class PlannerWidget : AppWidgetProvider() {
             val views = sizes.map { (w, h) -> views(context, brief, w, h, scale) }
             return when {
                 views.size == 1 -> views[0]
-                Build.VERSION.SDK_INT >= 31 -> RemoteViews(sizes.zip(views).associate { (s, v) -> SizeF(s.first, s.second) to v })
+                // Some launchers report a little more room than the widget gets. A size that does not fit is not chosen, and
+                // the one for the other orientation would be squeezed in instead.
+                Build.VERSION.SDK_INT >= 31 -> RemoteViews(sizes.zip(views).associate { (s, v) -> SizeF(s.first * FIT, s.second * FIT) to v })
                 else -> RemoteViews(views[1], views[0])
             }
         }
@@ -167,21 +170,19 @@ private class WidgetArt(context: Context, private val scale: Float) {
     private val config: Configuration = context.resources.configuration
     private val metrics = context.resources.displayMetrics
     val fontScale: Float get() = config.fontScale
-    private val pixel = context.resources.getFont(R.font.pixelify_sans)
+    private val pixel = context.resources.getFont(R.font.jersey15)
     private val gothic = context.resources.getFont(R.font.jacquard24)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
-    private fun font(size: Float, weight: Int, isGothic: Boolean) {
+    private fun font(size: Float, isGothic: Boolean) {
         paint.typeface = if (isGothic) gothic else pixel
-        // Reset first: setting the same variation again after a typeface change is ignored.
-        paint.fontVariationSettings = null
-        if (!isGothic) paint.fontVariationSettings = "'wght' $weight"
-        paint.textSize = size
+        // Jersey's letters are small for their size: 1.2 makes them as tall as the layout expects.
+        paint.textSize = if (isGothic) size else size * 1.2f
     }
 
     fun measure(s: String, size: Float, weight: Int, isGothic: Boolean): Float {
         // Measured large: tiny sizes are rounded.
-        font(size * 8, weight, isGothic)
+        font(size * 8, isGothic)
         return paint.measureText(s) / 8
     }
 
@@ -196,7 +197,7 @@ private class WidgetArt(context: Context, private val scale: Float) {
                     canvas.drawRect(Rect((op.x * s).roundToInt(), (op.y * s).roundToInt(), ((op.x + op.w) * s).roundToInt(), ((op.y + op.h) * s).roundToInt()), paint)
                 }
                 is Op.Text -> {
-                    font(op.size * s, op.weight, op.gothic)
+                    font(op.size * s, op.gothic)
                     paint.color = op.color
                     canvas.drawText(op.text, op.x * s, op.baseline * s, paint)
                 }

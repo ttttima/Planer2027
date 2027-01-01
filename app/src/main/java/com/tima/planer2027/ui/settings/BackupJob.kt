@@ -59,6 +59,7 @@ object BackupJob {
         run(app, "Restoring...", "Nothing was changed. ") {
             app.repo.importTables(file.tables)
             app.settings.update { file.settings }
+            Trackers.onImported(app)
             // The data is in by now: trouble here must not read as "nothing was changed".
             runCatching { DayResults.schedule(app); Trackers.start(app) }.onFailure { Log.w("Backup", "restart failed", it) }
             BackupState.Done("Backup restored.")

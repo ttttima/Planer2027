@@ -20,7 +20,8 @@ sealed interface Dest {
     }
 
     companion object {
-        val TABS = listOf(Today, Year, Journal, Stats, Settings)
+        /** Not a stored value: it would be built while [Today] is still null. */
+        val TABS get() = listOf(Today, Year, Journal, Stats, Settings)
         fun decode(s: String): Dest? = runCatching {
             val arg = s.substringAfter(':', "")
             when (s.substringBefore(':')) {

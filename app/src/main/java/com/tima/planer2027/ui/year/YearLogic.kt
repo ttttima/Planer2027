@@ -50,12 +50,15 @@ internal data class YearOverview(
 
 internal fun yearOverview(all: Map<LocalDate, Int>, today: LocalDate): YearOverview {
     val scores = all.filterKeys { it.year == PLAN_YEAR && it <= today }
-    val byMonth = scores.entries.groupBy({ it.key.monthValue }, { it.value })
+    val byMonth = scores.entries.groupBy { it.key.monthValue }
     return YearOverview(
-        scores, averageScore(scores.values), bestDay(scores), streaks(scores, today),
-        (1..12).map { m -> byMonth[m].orEmpty().let { MonthCard(m, averageScore(it), it.size) } },
+        scores, averageScore(finished(scores, today).values), bestDay(scores), streaks(scores, today),
+        (1..12).map { m -> byMonth[m].orEmpty().associate { it.toPair() }.let { MonthCard(m, averageScore(finished(it, today).values), it.size) } },
     )
 }
+
+/** Without today, which is still running and would pull an average down; today alone if there is nothing else. */
+private fun <T> finished(days: Map<LocalDate, T>, today: LocalDate): Map<LocalDate, T> = days.filterKeys { it < today }.ifEmpty { days }
 
 /** How many days of the year have begun, 0..365. */
 internal fun daysBegun(today: LocalDate): Int =
@@ -95,10 +98,10 @@ internal fun monthSummary(month: YearMonth, days: Map<LocalDate, DayData>, score
     val past = days.values.filter { counts(it.date) }
     val own = scores.filterKeys(::counts)
     return MonthSummary(
-        averageScore(own.values), bestDay(own), own.size,
+        averageScore(finished(own, today).values), bestDay(own), own.size,
         Metric.entries.mapNotNull { m ->
-            val v = past.mapNotNull { it[m] }
-            if (v.isEmpty()) null else m to MetricSummary(v.sum(), v.average().roundToInt(), v.size)
+            val v = past.mapNotNull { d -> d[m]?.let { d.date to it } }.toMap()
+            if (v.isEmpty()) null else m to MetricSummary(v.values.sum(), finished(v, today).values.average().roundToInt(), v.size)
         }.toMap(),
         past.mapNotNull { it[Metric.WORKOUT_MIN] }.ifEmpty { null }?.count { it > 0 },
     )
