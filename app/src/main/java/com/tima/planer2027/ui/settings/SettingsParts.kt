@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.Habit
 import com.tima.planer2027.data.Settings
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
@@ -134,18 +135,21 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
     var icon by rememberSaveable { mutableStateOf(habit?.icon ?: Sprite.HABIT_ICONS.first().name) }
     var days by rememberSaveable { mutableIntStateOf(habit?.daysMask ?: 127) }
     var archiving by rememberSaveable { mutableStateOf(false) }
-    PixelDialog(if (archiving) "Archive habit" else if (habit == null) "New habit" else "Edit habit", onDismiss) {
+    PixelDialog(if (archiving) tr("Archive habit", "Archiwizuj nawyk") else if (habit == null) tr("New habit", "Nowy nawyk") else tr("Edit habit", "Edytuj nawyk"), onDismiss) {
         if (archiving) {
-            Text("\"${habit?.name}\" disappears from today on. Past days and their scores keep it.", color = Pixel.TextSoft)
+            Text(tr(
+                "\"${habit?.name}\" disappears from today on. Past days and their scores keep it.",
+                "„${habit?.name}” zniknie od dziś. Minione dni i ich wyniki go zachowają.",
+            ), color = Pixel.TextSoft)
             Spacer(Modifier.height(16.dp))
-            PixelButton("Archive", onArchive, Modifier.fillMaxWidth(), ButtonKind.DANGER)
+            PixelButton(tr("Archive", "Archiwizuj"), onArchive, Modifier.fillMaxWidth(), ButtonKind.DANGER)
             Spacer(Modifier.height(8.dp))
-            PixelButton("Keep it", { archiving = false }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+            PixelButton(tr("Keep it", "Zostaw"), { archiving = false }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
             return@PixelDialog
         }
         DialogBody {
-            PixelTextField(name, { name = it.take(MAX_NAME) }, "Name, like \"Read 10 pages\"", singleLine = true)
-            Text("Icon", style = MaterialTheme.typography.labelLarge)
+            PixelTextField(name, { name = it.take(MAX_NAME) }, tr("Name, like \"Read 10 pages\"", "Nazwa, np. „10 stron książki”"), singleLine = true)
+            Text(tr("Icon", "Ikona"), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Sprite.HABIT_ICONS.forEach { s ->
                     val on = s.name == icon
@@ -156,7 +160,7 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
                     ) { PixelIcon(s, iconName(s), size = 24.dp) }
                 }
             }
-            Text("Days: ${daysText(days)}", style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Pink else Pixel.Text)
+            Text(tr("Days: ${daysText(days)}", "Dni: ${daysText(days)}"), style = MaterialTheme.typography.labelLarge, color = if (days == 0) Pixel.Pink else Pixel.Text)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DAY_NAMES.forEachIndexed { i, day ->
                     val on = days shr i and 1 == 1
@@ -168,12 +172,12 @@ internal fun HabitDialog(habit: Habit?, onDismiss: () -> Unit, onSave: (name: St
                     ) { Text(day, style = MaterialTheme.typography.labelLarge, color = if (on) Pixel.Text else Pixel.TextSoft, maxLines = 1) }
                 }
             }
-            if (habit != null && days != habit.daysMask) Text("The new days also apply to past days.", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
-            if (habit != null) PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER, Sprite.TRASH)
+            if (habit != null && days != habit.daysMask) Text(tr("The new days also apply to past days.", "Nowe dni dotyczą też minionych dni."), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+            if (habit != null) PixelButton(tr("Archive", "Archiwizuj"), { archiving = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER, Sprite.TRASH)
         }
         Spacer(Modifier.height(16.dp))
-        PixelButton("Save", { onSave(name.trim(), icon, days) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && days != 0)
+        PixelButton(tr("Save", "Zapisz"), { onSave(name.trim(), icon, days) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && days != 0)
         Spacer(Modifier.height(8.dp))
-        PixelButton("Cancel", onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+        PixelButton(tr("Cancel", "Anuluj"), onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
     }
 }

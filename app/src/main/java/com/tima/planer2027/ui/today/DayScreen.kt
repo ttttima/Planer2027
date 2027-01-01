@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.dateText
@@ -37,8 +38,8 @@ fun DayScreen(date: LocalDate, nav: Nav) {
         if (day <= today) HeroBackdrop(Scene.month(day.monthValue), scroll)
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(monthName(day.monthValue), nav::back, Modifier.padding(horizontal = 4.dp)) {
-                PixelIconButton(Sprite.LEFT, "Previous day", { nav.replace(Dest.Day(day.minusDays(1))) }, enabled = day > YEAR_START)
-                PixelIconButton(Sprite.RIGHT, "Next day", { nav.replace(Dest.Day(day.plusDays(1))) }, enabled = day < YEAR_END)
+                PixelIconButton(Sprite.LEFT, tr("Previous day", "Poprzedni dzień"), { nav.replace(Dest.Day(day.minusDays(1))) }, enabled = day > YEAR_START)
+                PixelIconButton(Sprite.RIGHT, tr("Next day", "Następny dzień"), { nav.replace(Dest.Day(day.plusDays(1))) }, enabled = day < YEAR_END)
             }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {

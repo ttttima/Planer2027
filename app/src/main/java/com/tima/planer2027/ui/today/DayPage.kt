@@ -34,6 +34,7 @@ import com.tima.planer2027.data.Metric
 import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.pixel.ButtonKind
@@ -61,7 +62,7 @@ internal fun DayPage(date: LocalDate, today: LocalDate, nav: Nav, taskDraft: Mut
     val isToday = date == today
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         if (date > today) {
-            Hint("This day has not come yet. Plan it now; its score begins at midnight.")
+            Hint(tr("This day has not come yet. Plan it now; its score begins at midnight.", "Ten dzień dopiero nadejdzie. Zaplanuj go już teraz; wynik ruszy o północy."))
             TasksBlock(day, today, taskDraft)
             HabitsBlock(day, today)
             NoteBlock(day)
@@ -107,15 +108,16 @@ private fun ScoreBlock(day: DayData, settings: Settings, isToday: Boolean, onRes
             },
             Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
         ) {
-            Text(if (isToday) "Score so far" else "Day score", style = MaterialTheme.typography.headlineSmall)
-            val line = if (score.total == null) (if (isToday) "Nothing recorded yet. Drink a cup of water to begin." else "Nothing was recorded on this day.")
-            else if (isToday) "Everything you do today still counts." else rankLine(Scoring.rank(score.total).first, day.date)
+            Text(if (isToday) tr("Score so far", "Wynik do tej pory") else tr("Day score", "Wynik dnia"), style = MaterialTheme.typography.headlineSmall)
+            val line = if (score.total == null) (if (isToday) tr("Nothing recorded yet. Drink a cup of water to begin.", "Nic tu jeszcze nie ma. Zacznij od kubka wody.")
+                else tr("Nothing was recorded on this day.", "Tego dnia nic nie zapisano."))
+            else if (isToday) tr("Everything you do today still counts.", "Wszystko, co dziś robisz, wciąż się liczy.") else rankLine(Scoring.rank(score.total).first, day.date)
             Text(line, style = MaterialTheme.typography.bodySmall, color = Pixel.Text, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-            PixelButton(if (open) "Hide points" else "Show points", { open = !open }, Modifier.weight(1f).fillMaxHeight(), ButtonKind.SECONDARY)
-            PixelButton("Day results", onResults, Modifier.weight(1f).fillMaxHeight(), ButtonKind.SECONDARY)
+            PixelButton(if (open) tr("Hide points", "Ukryj punkty") else tr("Show points", "Pokaż punkty"), { open = !open }, Modifier.weight(1f).fillMaxHeight(), ButtonKind.SECONDARY)
+            PixelButton(tr("Day results", "Wyniki dnia"), onResults, Modifier.weight(1f).fillMaxHeight(), ButtonKind.SECONDARY)
         }
         if (open) PixelPanel(Modifier.fillMaxWidth().padding(top = 16.dp)) { PartRows(day, score, settings.goals) }
     }

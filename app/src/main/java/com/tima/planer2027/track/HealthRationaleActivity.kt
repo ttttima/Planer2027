@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.pixel.MaxContentWidth
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
@@ -48,12 +49,36 @@ private fun Rationale(onClose: () -> Unit) {
             .widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenHeader("Your health data", onClose)
-        Block("What is read", Sprite.HEART, "Steps, sleep, workouts, distance, calories and water from Health Connect, for the last 7 days. Planer 2027 only reads: it never changes anything there.")
-        Block("What it is for", Sprite.CROWN, "It fills in your day by itself and counts towards your daily score from 0 to 100. Nothing else.")
-        Block("Where it stays", Sprite.LOCK, "On this phone. There is no account, no server, no ads and no analytics. It leaves the phone only if you export a backup or move to a new phone yourself.")
-        Block("You decide", Sprite.SHIELD, "Every kind of data is optional, and you can take access back at any time in Health Connect. What was already filled in stays in the planner until you remove the app.")
-        PixelButton("Close", onClose, Modifier.fillMaxWidth())
+        ScreenHeader(tr("Your health data", "Twoje dane o zdrowiu"), onClose)
+        Block(
+            tr("What is read", "Co jest odczytywane"), Sprite.HEART,
+            tr(
+                "Steps, sleep, workouts, distance, calories and water from Health Connect, for the last 7 days. Planer 2027 only reads: it never changes anything there.",
+                "Kroki, sen, treningi, dystans, kalorie i woda z Health Connect, z ostatnich 7 dni. Planer 2027 tylko czyta: nigdy nic tam nie zmienia.",
+            ),
+        )
+        Block(
+            tr("What it is for", "Do czego to służy"), Sprite.CROWN,
+            tr(
+                "It fills in your day by itself and counts towards your daily score from 0 to 100. Nothing else.",
+                "Samo uzupełnia Twój dzień i liczy się do wyniku dnia od 0 do 100. Do niczego więcej.",
+            ),
+        )
+        Block(
+            tr("Where it stays", "Gdzie to zostaje"), Sprite.LOCK,
+            tr(
+                "On this phone. There is no account, no server, no ads and no analytics. It leaves the phone only if you export a backup or move to a new phone yourself.",
+                "Na tym telefonie. Nie ma konta, serwera, reklam ani analityki. Dane opuszczą telefon tylko wtedy, gdy wyeksportujesz kopię zapasową albo przeniesiesz się na nowy telefon.",
+            ),
+        )
+        Block(
+            tr("You decide", "Ty decydujesz"), Sprite.SHIELD,
+            tr(
+                "Every kind of data is optional, and you can take access back at any time in Health Connect. What was already filled in stays in the planner until you remove the app.",
+                "Każdy rodzaj danych jest opcjonalny, a dostęp możesz w każdej chwili cofnąć w Health Connect. To, co już uzupełnione, zostaje w planerze, dopóki nie usuniesz aplikacji.",
+            ),
+        )
+        PixelButton(tr("Close", "Zamknij"), onClose, Modifier.fillMaxWidth())
     }
 }
 

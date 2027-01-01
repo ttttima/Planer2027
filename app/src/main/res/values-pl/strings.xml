@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Wynik dnia, liczby i następne zadanie, z przyciskami wody i treningu</string>
+    <string name="widget_loading">Wczytuję Twój dzień</string>
+    <string name="widget_name">Skrót dnia</string>
+</resources>

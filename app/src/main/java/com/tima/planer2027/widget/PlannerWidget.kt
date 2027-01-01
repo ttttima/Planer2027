@@ -29,6 +29,7 @@ import com.tima.planer2027.notify.resultsTime
 import com.tima.planer2027.notify.syncFor
 import com.tima.planer2027.notify.workoutMissing
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.pixel.Look
 import com.tima.planer2027.ui.pixel.Pixel
@@ -159,10 +160,14 @@ class PlannerWidget : AppWidgetProvider() {
             val max = (if (form == Form.SHORT) SIDE else (w - 2 * px - GAP) / 2) - 8
             val roomy = max >= 78
             v.setImageViewBitmap(R.id.widget_water, art.button(Sprite.POTION, if (roomy) "+${b.cupMl} ml" else "+", max))
-            v.setContentDescription(R.id.widget_water, "Add ${b.cupMl} ml of water")
+            v.setContentDescription(R.id.widget_water, tr("Add ${b.cupMl} ml of water", "Dodaj ${b.cupMl} ml wody"))
             v.setOnClickPendingIntent(R.id.widget_water, broadcast(context, DayResultsReceiver.WATER, 14))
-            v.setImageViewBitmap(R.id.widget_workout, art.button(if (b.workoutDone) Sprite.CHECK else Sprite.SWORD, if (!roomy) "" else if (b.workoutDone) "Trained" else "Workout", max))
-            v.setContentDescription(R.id.widget_workout, if (b.workoutDone) "Workout done. Open today" else "Mark workout done")
+            val workout = if (!roomy) "" else if (b.workoutDone) tr("Trained", "Gotowe") else tr("Workout", "Trening")
+            v.setImageViewBitmap(R.id.widget_workout, art.button(if (b.workoutDone) Sprite.CHECK else Sprite.SWORD, workout, max))
+            v.setContentDescription(
+                R.id.widget_workout,
+                if (b.workoutDone) tr("Workout done. Open today", "Trening zrobiony. Otwórz dzisiejszy dzień") else tr("Mark workout done", "Oznacz trening jako zrobiony"),
+            )
             v.setOnClickPendingIntent(R.id.widget_workout, if (b.workoutDone) today else broadcast(context, DayResultsReceiver.WORKOUT, 15))
             return v
         }

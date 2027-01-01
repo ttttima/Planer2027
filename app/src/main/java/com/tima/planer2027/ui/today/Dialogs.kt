@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.DayData
 import com.tima.planer2027.data.Metric
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.numberText
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Lavender
@@ -85,20 +86,20 @@ internal fun MetricDialog(metric: Metric, day: DayData, onDismiss: () -> Unit) {
     val done = KeyboardActions(onDone = { if (typed != null && metric != Metric.WATER_ML) save(typed) })
 
     FormDialog(metric.label, onDismiss) {
-        if (stored?.auto != null) Hint("Tracked: ${metricText(metric, stored.auto)}")
+        if (stored?.auto != null) Hint(tr("Tracked: ${metricText(metric, stored.auto)}", "Zmierzone: ${metricText(metric, stored.auto)}"))
         if (metric.isDuration) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                    Hint("Hours")
+                    Hint(tr("Hours", "Godziny"))
                     PixelTextField(hours, { hours = digits(it, 2) }, "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
                 }
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                    Hint("Minutes")
+                    Hint(tr("Minutes", "Minuty"))
                     PixelTextField(minutes, { minutes = digits(it, 4) }, "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = done)
                 }
             }
         } else {
-            Hint(when (metric) { Metric.WATER_ML -> "Millilitres"; Metric.DISTANCE_M -> "Kilometres"; Metric.CALORIES -> "kcal"; else -> "Count" })
+            Hint(when (metric) { Metric.WATER_ML -> tr("Millilitres", "Mililitry"); Metric.DISTANCE_M -> tr("Kilometres", "Kilometry"); Metric.CALORIES -> "kcal"; else -> tr("Count", "Liczba") })
             val km = metric == Metric.DISTANCE_M
             PixelTextField(
                 amount, { new -> amount = if (km) new.filter { it.isDigit() || it == '.' || it == ',' }.take(8) else digits(new, 6) }, "0",
@@ -107,21 +108,22 @@ internal fun MetricDialog(metric: Metric, day: DayData, onDismiss: () -> Unit) {
         }
         val empty = if (metric.isDuration) hours.isBlank() && minutes.isBlank() else amount.isBlank()
         if (typed == null && !empty) Text(
-            if (metric.isDuration) "A day has only 24 hours." else if (metric == Metric.DISTANCE_M) "Enter a number up to ${numberText(metric.maxValue / 1000)}." else "Enter a number up to ${numberText(metric.maxValue)}.",
+            if (metric.isDuration) tr("A day has only 24 hours.", "Doba ma tylko 24 godziny.")
+            else numberText(if (metric == Metric.DISTANCE_M) metric.maxValue / 1000 else metric.maxValue).let { tr("Enter a number up to $it.", "Wpisz liczbę do $it.") },
             style = MaterialTheme.typography.bodySmall, color = Pixel.Danger,
         )
         if (metric == Metric.WATER_ML) {
             val room = metric.maxValue - (value ?: 0)
-            DialogButton("Add to ${metricText(metric, value ?: 0)}", ButtonKind.PRIMARY, typed != null && typed in 1..room) {
+            DialogButton(tr("Add to ${metricText(metric, value ?: 0)}", "Dodaj do ${metricText(metric, value ?: 0)}"), ButtonKind.PRIMARY, typed != null && typed in 1..room) {
                 typed?.let { ml -> context.write { addManual(day.date, metric, ml) } }; onDismiss()
             }
-            DialogButton("Set as the day's total", enabled = typed != null) { save(typed) }
-        } else DialogButton("Save", ButtonKind.PRIMARY, typed != null) { save(typed) }
+            DialogButton(tr("Set as the day's total", "Ustaw jako sumę dnia"), enabled = typed != null) { save(typed) }
+        } else DialogButton(tr("Save", "Zapisz"), ButtonKind.PRIMARY, typed != null) { save(typed) }
         if (stored?.manual != null) {
             val tracked = stored.auto != null || (metric != Metric.WATER_ML && metric != Metric.WORKOUT_MIN)
-            DialogButton(if (tracked) "Use tracked value" else "Clear entry") { save(null) }
+            DialogButton(if (tracked) tr("Use tracked value", "Użyj zmierzonej wartości") else tr("Clear entry", "Wyczyść wpis")) { save(null) }
         }
-        DialogButton("Cancel", onClick = onDismiss)
+        DialogButton(tr("Cancel", "Anuluj"), onClick = onDismiss)
     }
 }
 

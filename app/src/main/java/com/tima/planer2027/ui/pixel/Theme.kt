@@ -20,11 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.tima.planer2027.R
+import com.tima.planer2027.tr
 
 /** The looks to choose from. Names are stored: never rename one. */
-enum class Look(val label: String, val about: String) {
-    MIDNIGHT("Midnight", "Purple night"),
-    FOREST("Forest", "Green woods"),
+enum class Look { MIDNIGHT, FOREST;
+    val label get() = if (this == MIDNIGHT) tr("Midnight", "Północ") else tr("Forest", "Las")
+    val about get() = if (this == MIDNIGHT) tr("Purple night", "Fioletowa noc") else tr("Green woods", "Zielony las")
 }
 
 /** The colours of one [Look], in the order of [Pixel]. */

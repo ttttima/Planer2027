@@ -38,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.tima.planer2027.notify.DayResults
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.track.Access
 import com.tima.planer2027.track.Trackers
 import com.tima.planer2027.ui.pixel.ButtonKind
@@ -96,7 +97,7 @@ class AccessGate internal constructor(
                 else -> open(Trackers.settingsIntent(context, access) ?: appInfo())
             }
         } catch (_: Exception) {
-            error = "This phone could not open that question. Try the app info page."
+            error = tr("This phone could not open that question. Try the app info page.", "Telefon nie mógł otworzyć tego pytania. Spróbuj na stronie informacji o aplikacji.")
         }
     }
 
@@ -115,7 +116,7 @@ class AccessGate internal constructor(
         // Some phones lack the exact screen; app info always exists.
         runCatching { (activity ?: context).startActivity(intent.forTask()) }
             .recoverCatching { (activity ?: context).startActivity(appInfo().forTask()) }
-            .onFailure { error = "This phone could not open its settings." }
+            .onFailure { error = tr("This phone could not open its settings.", "Telefon nie mógł otworzyć ustawień.") }
     }
     private fun Intent.forTask() = if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else this
 
@@ -194,13 +195,28 @@ fun rememberAccessGate(): AccessGate {
 private class AccessText(val title: String, val icon: Sprite, val reason: String)
 
 private fun textOf(access: Access) = when (access) {
-    Access.USAGE -> AccessText("Screen time", Sprite.EYE, "Reads how long the screen and each app were used, and from that guesses your sleep. In the list that opens, pick Planer 2027 and switch it on.")
-    Access.STEPS -> AccessText("Steps", Sprite.BOOT, "Reads the step counter inside your phone.")
-    Access.LOCATION -> AccessText("Time outdoors", Sprite.TREE, "Tells walking and being outside from buildings and rides, by GPS signal, speed and steps. Shows a small permanent notification while it runs.")
-    Access.BACKGROUND_LOCATION -> AccessText("Outdoors all the time", Sprite.MOON, "Keeps counting while the app is closed. Android only does that if you pick \"Allow all the time\" for location.")
-    Access.HEALTH_CONNECT -> AccessText("Health Connect", Sprite.HEART, "Takes workouts, sleep, steps, distance, calories and water from your watch or other health apps.")
-    Access.NOTIFICATIONS -> AccessText("Notifications", Sprite.BELL, "Brings your day results every evening, so you can answer what you learned.")
-    Access.EXACT_ALARM -> AccessText("On the minute", Sprite.HOURGLASS, "Without it Android may deliver your day results late.")
+    Access.USAGE -> AccessText(tr("Screen time", "Czas ekranu"), Sprite.EYE, tr(
+        "Reads how long the screen and each app were used, and from that guesses your sleep. In the list that opens, pick Planer 2027 and switch it on.",
+        "Odczytuje, jak długo działał ekran i każda aplikacja, i na tej podstawie szacuje sen. Na liście „Dostęp do danych o użyciu”, która się otworzy, wybierz Planer 2027 i włącz dostęp.",
+    ))
+    Access.STEPS -> AccessText(tr("Steps", "Kroki"), Sprite.BOOT, tr("Reads the step counter inside your phone.", "Odczytuje licznik kroków w telefonie."))
+    Access.LOCATION -> AccessText(tr("Time outdoors", "Czas na dworze"), Sprite.TREE, tr(
+        "Tells walking and being outside from buildings and rides, by GPS signal, speed and steps. Shows a small permanent notification while it runs.",
+        "Odróżnia spacer i pobyt na dworze od budynków i jazdy po sygnale GPS, prędkości i krokach. Gdy działa, pokazuje małe stałe powiadomienie.",
+    ))
+    Access.BACKGROUND_LOCATION -> AccessText(tr("Outdoors all the time", "Na dworze przez cały czas"), Sprite.MOON, tr(
+        "Keeps counting while the app is closed. Android only does that if you pick \"Allow all the time\" for location.",
+        "Liczy dalej, gdy aplikacja jest zamknięta. Android pozwala na to tylko wtedy, gdy dla lokalizacji wybierzesz „Zezwalaj zawsze”.",
+    ))
+    Access.HEALTH_CONNECT -> AccessText("Health Connect", Sprite.HEART, tr(
+        "Takes workouts, sleep, steps, distance, calories and water from your watch or other health apps.",
+        "Pobiera treningi, sen, kroki, dystans, kalorie i wodę z zegarka lub innych aplikacji zdrowotnych.",
+    ))
+    Access.NOTIFICATIONS -> AccessText(tr("Notifications", "Powiadomienia"), Sprite.BELL, tr(
+        "Brings your day results every evening, so you can answer what you learned.",
+        "Co wieczór przynosi wyniki dnia i pyta, co nowego dziś wiesz.",
+    ))
+    Access.EXACT_ALARM -> AccessText(tr("On the minute", "Co do minuty"), Sprite.HOURGLASS, tr("Without it Android may deliver your day results late.", "Bez zgody „Alarmy i przypomnienia” Android może dostarczyć wyniki dnia z opóźnieniem."))
 }
 
 /** The order that makes sense to ask in: background location must come after location. */
@@ -218,9 +234,9 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
             Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.width(12.dp))
             when (status) {
-                AccessStatus.GRANTED -> StatusChip("Granted", good = true)
-                AccessStatus.MISSING -> StatusChip("Off")
-                AccessStatus.UNSUPPORTED -> StatusChip("Not on this phone")
+                AccessStatus.GRANTED -> StatusChip(tr("Granted", "Zgoda"), good = true)
+                AccessStatus.MISSING -> StatusChip(tr("Off", "Brak"))
+                AccessStatus.UNSUPPORTED -> StatusChip(tr("Not on this phone", "Nie na tym telefonie"))
                 null -> StatusChip("--")
             }
         }
@@ -229,18 +245,24 @@ fun AccessRow(gate: AccessGate, access: Access, modifier: Modifier = Modifier) {
 
         val needsLocation = access == Access.BACKGROUND_LOCATION && !gate.has(Access.LOCATION)
         val refused = access in gate.refused
-        if (needsLocation) Text("Allow \"Time outdoors\" first.", style = MaterialTheme.typography.bodyMedium)
-        if (refused) Text("Android did not grant it. If it no longer asks, switch it on in the settings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Pink)
+        if (needsLocation) Text(tr("Allow \"Time outdoors\" first.", "Najpierw zezwól na „Czas na dworze”."), style = MaterialTheme.typography.bodyMedium)
+        if (refused) Text(tr(
+            "Android did not grant it. If it no longer asks, switch it on in the settings.",
+            "Android nie dał zgody. Jeśli już nie pyta, włącz ją w ustawieniach.",
+        ), style = MaterialTheme.typography.bodyMedium, color = Pixel.Pink)
         // Quiet: up to seven of these stand below each other, and every one is optional.
-        PixelButton(if (refused) "Ask again" else "Allow", { gate.request(access) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !needsLocation)
-        if (refused && !needsLocation) PixelButton("Open settings", { gate.openSettingsFor(access) }, Modifier.fillMaxWidth())
+        PixelButton(if (refused) tr("Ask again", "Zapytaj ponownie") else tr("Allow", "Zezwól"), { gate.request(access) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !needsLocation)
+        if (refused && !needsLocation) PixelButton(tr("Open settings", "Otwórz ustawienia"), { gate.openSettingsFor(access) }, Modifier.fillMaxWidth())
         // Android 13 and later lock this for apps that did not come from a store.
         if (access == Access.USAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Text(
-                "Greyed out or \"Restricted setting\"? Android does that to apps installed from a file. Tap the greyed entry once, then open app info, tap the three dots at the top, choose \"Allow restricted settings\" and try again.",
+                tr(
+                    "Greyed out or \"Restricted setting\"? Android does that to apps installed from a file. Tap the greyed entry once, then open app info, tap the three dots at the top, choose \"Allow restricted settings\" and try again.",
+                    "Opcja jest wyszarzona albo widzisz „Ustawienie z ograniczonym dostępem”? Android robi tak z aplikacjami zainstalowanymi z pliku. Dotknij raz wyszarzonej pozycji, otwórz informacje o aplikacji, dotknij trzech kropek u góry, wybierz „Zezwól na ustawienia z ograniczonym dostępem” i spróbuj ponownie.",
+                ),
                 style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft,
             )
-            PixelButton("Open app info", gate::openAppInfo, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+            PixelButton(tr("Open app info", "Informacje o aplikacji"), gate::openAppInfo, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         }
     }
 }

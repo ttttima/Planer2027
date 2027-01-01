@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.PlanerApp
 import com.tima.planer2027.notify.DayResults
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.track.Trackers
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
@@ -72,20 +73,29 @@ fun OnboardingScreen() {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(if (page == 0) 260.dp else 112.dp).clip(Round.Card))
                 when (page) {
-                    0 -> Welcome()
+                    0 -> {
+                        LanguageRow(settings.lang) { lang -> app.settings.update { it.copy(lang = lang) } }
+                        Welcome()
+                    }
                     1 -> {
-                        Title(page, "Your goals", "They decide how your days are scored. You can change them any time in Settings.")
+                        Title(page, tr("Your goals", "Twoje cele"), tr(
+                            "They decide how your days are scored. You can change them any time in Settings.",
+                            "Od nich zależy wynik każdego dnia. Możesz je zmienić w każdej chwili w Ustawieniach.",
+                        ))
                         PixelPanel(Modifier.fillMaxWidth()) { GoalSteppers(settings, app.settings::update) }
                     }
                     2 -> {
-                        Title(page, "Automatic tracking", "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.")
+                        Title(page, tr("Automatic tracking", "Automatyczne śledzenie"), tr(
+                            "Each access fills in a part of your day by itself. Skip what you do not want; you can still type it in.",
+                            "Każdy dostęp sam uzupełnia część dnia. Pomiń to, czego nie chcesz; nadal możesz wpisać to ręcznie.",
+                        ))
                         gate.error?.let { StatusText(it, Pixel.Danger) }
                         ACCESS_ORDER.filter(gate::supported).forEach { a ->
                             key(a) { PixelPanel(Modifier.fillMaxWidth(), if (gate.has(a)) Pixel.Primary else Pixel.Border) { AccessRow(gate, a) } }
                         }
                     }
                     else -> {
-                        Title(page, "First habits", "Pick a few to start with, or none. Add your own in Settings.")
+                        Title(page, tr("First habits", "Pierwsze nawyki"), tr("Pick a few to start with, or none. Add your own in Settings.", "Wybierz kilka na początek albo żadnego. Własne dodasz w Ustawieniach."))
                         PixelPanel(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 STARTER_HABITS.forEachIndexed { i, h ->
@@ -99,9 +109,9 @@ fun OnboardingScreen() {
         }
         PixelBar((page + 1f) / (LAST_PAGE + 1))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (page > 0) PixelButton("Back", { page-- }, Modifier.weight(1f), ButtonKind.SECONDARY, enabled = !finishing)
+            if (page > 0) PixelButton(tr("Back", "Wstecz"), { page-- }, Modifier.weight(1f), ButtonKind.SECONDARY, enabled = !finishing)
             PixelButton(
-                when (page) { 0 -> "Get started"; LAST_PAGE -> "Finish"; else -> "Next" },
+                when (page) { 0 -> tr("Get started", "Zaczynamy"); LAST_PAGE -> tr("Finish", "Zakończ"); else -> tr("Next", "Dalej") },
                 {
                     if (page < LAST_PAGE) page++ else {
                         finishing = true
@@ -128,7 +138,7 @@ private fun finish(app: PlanerApp, habits: List<StarterHabit>) = app.scope.launc
 
 @Composable
 private fun Title(page: Int, title: String, text: String) = Column(Modifier.padding(top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-    Text("Step ${page + 1} of ${LAST_PAGE + 1}", style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
+    Text(tr("Step ${page + 1} of ${LAST_PAGE + 1}", "Krok ${page + 1} z ${LAST_PAGE + 1}"), style = MaterialTheme.typography.labelMedium, color = Pixel.Pink)
     Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
     Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft)
 }
@@ -137,12 +147,15 @@ private fun Title(page: Int, title: String, text: String) = Column(Modifier.padd
 private fun Welcome() = Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
     Text("Planer 2027", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
     Text(
-        "A whole year lies ahead. Plan your days, let the phone keep track, and see your score from 0 to 100 every night.",
+        tr(
+            "A whole year lies ahead. Plan your days, let the phone keep track, and see your score from 0 to 100 every night.",
+            "Przed Tobą cały rok. Planuj dni, telefon zadba o pomiary, a co wieczór zobaczysz swój wynik od 0 do 100.",
+        ),
         style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft, textAlign = TextAlign.Center,
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         PixelIcon(Sprite.LOCK, null, size = 16.dp, tint = Pixel.Light)
         Spacer(Modifier.width(8.dp))
-        Text("Everything stays on this phone.", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Everything stays on this phone.", "Wszystko zostaje na tym telefonie."), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
     }
 }

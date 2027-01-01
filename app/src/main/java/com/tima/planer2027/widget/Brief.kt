@@ -8,6 +8,8 @@ import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.tr
+import com.tima.planer2027.ui.capital
 import com.tima.planer2027.ui.dateText
 import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
@@ -30,18 +32,21 @@ internal data class Brief(
     val askLearned: LocalDate?,
 ) {
     val inYear get() = date in YEAR_START..YEAR_END
-    val rank: String get() = score?.let { Scoring.rank(it).second } ?: "No score"
-    val habitsText: String get() = if (habitsDue == 0) "No habits today" else "$habitsDone of $habitsDue habits"
-    val questText: String get() = quests.firstOrNull() ?: if (hasQuests) "All tasks done" else "No tasks today"
-    val outsideTitle: String get() = if (date < YEAR_START) "2027 is coming" else "2027 is complete"
+    val rank: String get() = score?.let { Scoring.rank(it).second } ?: tr("No score", "Brak wyniku")
+    val habitsText: String get() = if (habitsDue == 0) tr("No habits today", "Dziś bez nawyków") else tr("$habitsDone of $habitsDue habits", "Nawyki: $habitsDone z $habitsDue")
+    val questText: String get() = quests.firstOrNull() ?: if (hasQuests) tr("All tasks done", "Zadania zrobione") else tr("No tasks today", "Dziś bez zadań")
+    val outsideTitle: String get() = if (date < YEAR_START) tr("2027 is coming", "Nadchodzi 2027") else tr("2027 is complete", "Rok 2027 za nami")
     val outsideText: String
-        get() = ChronoUnit.DAYS.between(date, YEAR_START).let { if (it == 1L) "It begins tomorrow" else if (it > 1) "It begins in $it days" else "Look back at your year" }
+        get() = ChronoUnit.DAYS.between(date, YEAR_START).let {
+            if (it == 1L) tr("It begins tomorrow", "Zaczyna się jutro") else if (it > 1) tr("It begins in $it days", "Zaczyna się za $it dni")
+            else tr("Look back at your year", "Spójrz na swój rok")
+        }
 
     fun spoken(): String = if (!inYear) "$outsideTitle. $outsideText." else listOfNotNull(
-        dateText(date), if (score == null) rank else "Score $score, $rank",
-        stats.joinToString { "${it.label} ${if (it.value == "--") "unknown" else it.value}" },
-        if (quests.isEmpty()) questText else "Next task: $questText", habitsText,
-        "What did you learn? Tap to write it down".takeIf { askLearned != null },
+        dateText(date), if (score == null) rank else tr("Score $score, $rank", "Wynik $score, $rank"),
+        stats.joinToString { "${it.label} ${if (it.value == "--") tr("unknown", "brak danych") else it.value}" },
+        if (quests.isEmpty()) questText else tr("Next task: $questText", "Następne zadanie: $questText"), habitsText,
+        tr("What did you learn? Tap to write it down", "Co nowego dziś wiesz? Dotknij, aby zapisać").takeIf { askLearned != null },
     ).joinToString(". ")
 }
 
@@ -54,13 +59,13 @@ internal fun briefOf(day: DayData, score: Int?, s: Settings, workoutDone: Boolea
         day.date, score,
         // Most wanted first: small widgets show only the first ones.
         listOf(
-            stat(Sprite.POTION, "Water", Metric.WATER_ML, g.waterMl, ::litresText),
+            stat(Sprite.POTION, tr("Water", "Woda"), Metric.WATER_ML, g.waterMl, ::litresText),
             // Here a full bar is a used up limit.
-            stat(Sprite.EYE, "Screen", Metric.SCREEN_MIN, g.screenMin, ::minutesText, (if (screen != null && screen > g.screenMin) Pixel.Danger else Pixel.Light).toArgb()),
-            stat(Sprite.TREE, "Outdoors", Metric.OUTDOOR_MIN, g.outdoorMin, ::minutesText),
-            stat(Sprite.BOOT, "Steps", Metric.STEPS, g.steps, ::numberText),
-            stat(Sprite.BED, "Sleep", Metric.SLEEP_MIN, g.sleepMin, ::minutesText),
-            stat(Sprite.SWORD, "Workout", Metric.WORKOUT_MIN, g.workoutMin, ::minutesText),
+            stat(Sprite.EYE, tr("Screen", "Ekran"), Metric.SCREEN_MIN, g.screenMin, ::minutesText, (if (screen != null && screen > g.screenMin) Pixel.Danger else Pixel.Light).toArgb()),
+            stat(Sprite.TREE, tr("Outdoors", "Dwór"), Metric.OUTDOOR_MIN, g.outdoorMin, ::minutesText),
+            stat(Sprite.BOOT, tr("Steps", "Kroki"), Metric.STEPS, g.steps, ::numberText),
+            stat(Sprite.BED, tr("Sleep", "Sen"), Metric.SLEEP_MIN, g.sleepMin, ::minutesText),
+            stat(Sprite.SWORD, tr("Workout", "Trening"), Metric.WORKOUT_MIN, g.workoutMin, ::minutesText),
         ),
         day.tasks.filter { !it.done }.map { it.title.replace('\n', ' ').trim() }, day.tasks.isNotEmpty(),
         day.habits.count { it.done }, day.habits.size, s.cupMl, workoutDone, askLearned,
@@ -166,7 +171,9 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val airy: B
             val y = h - foot - strip
             fill(0f, y, w, strip, raised, 8f)
             icon(Sprite.QUILL, 6f, y, strip, Pixel.Pink.toArgb())
-            text(if (w < 160 && fs > 1.1f) "Learned today?" else if (w < 200) "What did you learn?" else "What did you learn today?", 28f, y, w - 34, strip, 13f * fs, 600, bright)
+            val question = if (w < 160 && fs > 1.1f) tr("Learned today?", "Co nowego?") else if (w < 200) tr("What did you learn?", "Co nowego wiesz?")
+                else tr("What did you learn today?", "Co nowego dziś wiesz?")
+            text(question, 28f, y, w - 34, strip, 13f * fs, 600, bright)
         }
     }
 
@@ -183,7 +190,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val airy: B
     private fun small(b: Brief, bottom: Float) {
         // The smallest widget with a large font keeps the score and drops the date.
         val head = (15f * fs).takeIf { it + 2 + 20 <= bottom } ?: 0f
-        if (head > 0) text(shortDate(b.date), 0f, 0f, w, head, 12f * fs, 500, soft)
+        if (head > 0) text(shortDate(b.date).capital(), 0f, 0f, w, head, 12f * fs, 500, soft)
         val high = (if (bottom - head >= 52) 32f else 26f).coerceAtMost(bottom - head - 2)
         chip(b.score, 0f, head + 2, 48f, high)
         text(b.rank, 56f, head + 2, w - 56, high, 14f * fs, 600, bright, least = 0.6f)
@@ -204,11 +211,11 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val airy: B
         val named = head + 2 + score + 2 + name <= bottom + 0.5f
         val dayLine = named && head + score + name + 4 + head <= bottom
         val top = ((bottom - head - 2 - score - (if (named) name + 2 else 0f) - if (dayLine) head else 0f) / 2).coerceAtLeast(0f)
-        text(shortDate(b.date), 0f, top, left, head, 12f * fs, 500, soft, center = true)
+        text(shortDate(b.date).capital(), 0f, top, left, head, 12f * fs, 500, soft, center = true)
         if (score >= 44) ring(b.score, (left - score) / 2, top + head + 2, score)
         else minOf(score, bottom - head - 2).let { chip(b.score, (left - 56) / 2, top + head + 2, 56f, it) }
         if (named) text(b.rank, 0f, top + head + score + 4, left, name, 14f * fs, 600, bright, center = true, least = 0.6f)
-        if (dayLine) text("Day ${b.date.dayOfYear} of 365", 0f, top + head + score + 4 + name, left, head, 12f * fs, 400, soft, center = true)
+        if (dayLine) text(tr("Day ${b.date.dayOfYear} of 365", "Dzień ${b.date.dayOfYear} z 365"), 0f, top + head + score + 4 + name, left, head, 12f * fs, 400, soft, center = true)
         fill(left + 6, 4f, 1f, bottom - 8, Pixel.Border.toArgb())
         val x = left + 14
         val cols = ((w - x) / (66 * fs)).toInt().coerceIn(1, 3)
@@ -224,7 +231,7 @@ private class BriefLayout(val w: Float, val h: Float, val fs: Float, val airy: B
         val ring = title + 2 * line
         val side = w - ring - 12
         text(dateText(b.date).substringBefore(','), 0f, 0f, side, title, 24f, 700, bright)
-        text("${dateText(b.date).substringAfter(", ")}, day ${b.date.dayOfYear}", 0f, title, side, line, 13f * fs, 400, soft)
+        text("${dateText(b.date).substringAfter(", ")}, ${tr("day", "dzień")} ${b.date.dayOfYear}", 0f, title, side, line, 13f * fs, 400, soft)
         text(b.rank, 0f, title + line, side, line, 14f * fs, 600, Pixel.scoreText(b.score).toArgb())
         ring(b.score, w - ring, 0f, ring)
         val cell = (if (airy) 10f else 7f) + 30 * fs

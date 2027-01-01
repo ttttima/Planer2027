@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tima.planer2027.Words
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.journal.JournalScreen
 import com.tima.planer2027.ui.pixel.MaxContentWidth
@@ -49,7 +50,8 @@ fun AppRoot(requested: MutableStateFlow<Dest?>) = PixelTheme {
     val nav = rememberSaveable(saver = NavSaver) { Nav() }
     val wanted by requested.collectAsStateWithLifecycle()
     LaunchedEffect(wanted) { wanted?.let { nav.open(it); requested.value = null } }
-    Box(Modifier.fillMaxSize().atmosphere()) {
+    // Texts are remembered in many places; a new language starts the screens afresh.
+    key(Words.lang) { Box(Modifier.fillMaxSize().atmosphere()) {
         if (!settings.onboarded) {
             Centred(Modifier.fillMaxSize()) { OnboardingScreen() }
             return@Box
@@ -76,7 +78,7 @@ fun AppRoot(requested: MutableStateFlow<Dest?>) = PixelTheme {
             }
             if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) PixelNavBar(nav.stack.first(), nav::open)
         }
-    }
+    } }
 }
 
 /** Lines and tiles that run across a whole tablet are hard to read. */

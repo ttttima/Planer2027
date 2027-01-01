@@ -22,14 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.BuildConfig
-import com.tima.planer2027.R
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
@@ -57,10 +55,10 @@ fun UpdateSettings(modifier: Modifier = Modifier) {
     val auto by updater.autoCheck.collectAsStateWithLifecycle()
     val state by updater.state.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-        PixelSwitchRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_sub), auto, updater::setAutoCheck)
-        Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
+        PixelSwitchRow(UpdateText.AUTO.text(), UpdateText.AUTO_SUB.text(), auto, updater::setAutoCheck)
+        Text(UpdateText.INSTALLED.text(BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextSoft)
         PixelButton(
-            stringResource(R.string.update_check), updater::check, Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
+            UpdateText.CHECK.text(), updater::check, Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
             enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
         )
         UpdateCard(showOutcome = true)
@@ -94,34 +92,34 @@ private fun UpdateCardContent(state: UpdateState, updater: Updater) {
     val context = LocalContext.current
     when (state) {
         UpdateState.Idle -> Unit
-        UpdateState.Checking -> Heading(Sprite.HOURGLASS, stringResource(R.string.update_checking))
+        UpdateState.Checking -> Heading(Sprite.HOURGLASS, UpdateText.CHECKING.text())
         is UpdateState.UpToDate -> Text(
-            if (state.latestTag == null) stringResource(R.string.update_none_found)
-            else stringResource(R.string.update_latest, state.latestTag.removePrefix("v")),
+            if (state.latestTag == null) UpdateText.NONE_FOUND.text()
+            else UpdateText.LATEST.text(state.latestTag.removePrefix("v")),
         )
         is UpdateState.Available -> {
             NewVersion(state.release)
-            PixelButton(stringResource(R.string.update_now), { updater.downloadAndInstall(state.release) }, Modifier.fillMaxWidth())
+            PixelButton(UpdateText.NOW.text(), { updater.downloadAndInstall(state.release) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Downloading -> {
-            Heading(Sprite.KEY, stringResource(R.string.update_downloading, state.release.versionName))
+            Heading(Sprite.KEY, UpdateText.DOWNLOADING.text(state.release.versionName))
             DownloadProgress(state.progress, state.release.apkSize)
         }
         is UpdateState.Installing -> {
-            Text(stringResource(R.string.update_installing, state.release.versionName))
+            Text(UpdateText.INSTALLING.text(state.release.versionName))
             val confirm by updater.confirmation.collectAsStateWithLifecycle()
-            if (confirm != null) PixelButton(stringResource(R.string.update_confirm), updater::showConfirmation, Modifier.fillMaxWidth())
+            if (confirm != null) PixelButton(UpdateText.CONFIRM.text(), updater::showConfirmation, Modifier.fillMaxWidth())
         }
         is UpdateState.NeedsInstallPermission -> {
             NewVersion(state.release)
             val appName = remember { context.applicationInfo.loadLabel(context.packageManager).toString() }
-            Text(stringResource(R.string.update_permission, appName))
-            PixelButton(stringResource(R.string.update_allow), { context.startActivity(updater.installPermissionIntent()) }, Modifier.fillMaxWidth())
+            Text(UpdateText.PERMISSION.text(appName))
+            PixelButton(UpdateText.ALLOW.text(), { context.startActivity(updater.installPermissionIntent()) }, Modifier.fillMaxWidth())
         }
         is UpdateState.Failed -> {
-            Text(stringResource(state.message, state.detail), color = Pixel.Danger)
+            Text(state.message.text(state.detail), color = Pixel.Danger)
             PixelButton(
-                stringResource(R.string.update_retry), { state.release?.let(updater::downloadAndInstall) ?: updater.check() },
+                UpdateText.RETRY.text(), { state.release?.let(updater::downloadAndInstall) ?: updater.check() },
                 Modifier.fillMaxWidth(), ButtonKind.SECONDARY,
             )
         }
@@ -137,9 +135,9 @@ private fun Heading(icon: Sprite, text: String) = Row(verticalAlignment = Alignm
 
 @Composable
 private fun NewVersion(release: ReleaseInfo) {
-    Heading(Sprite.GEM, stringResource(R.string.update_new_version, release.versionName))
+    Heading(Sprite.GEM, UpdateText.NEW_VERSION.text(release.versionName))
     if (release.apkSize > 0) {
-        Text(stringResource(R.string.update_download_size, sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+        Text(UpdateText.DOWNLOAD_SIZE.text(sizeText(release.apkSize)), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
     if (release.notes.isNotBlank()) Text(release.notes, maxLines = 6, overflow = TextOverflow.Ellipsis, color = Pixel.TextSoft)
 }
@@ -149,8 +147,8 @@ private fun NewVersion(release: ReleaseInfo) {
 private fun DownloadProgress(progress: Float?, bytes: Long) {
     PixelBar(progress, color = Pixel.Accent)
     Text(
-        if (progress == null) stringResource(R.string.update_progress_unknown)
-        else stringResource(R.string.update_progress, (progress * 100).toInt(), sizeText(bytes)),
+        if (progress == null) UpdateText.PROGRESS_UNKNOWN.text()
+        else UpdateText.PROGRESS.text((progress * 100).toInt(), sizeText(bytes)),
         style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft,
     )
 }

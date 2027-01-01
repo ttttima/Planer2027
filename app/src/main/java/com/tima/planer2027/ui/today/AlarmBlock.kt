@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.notify.WakeAlarm
 import com.tima.planer2027.notify.alarmOver
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.clockText
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.pixel.ButtonKind
@@ -52,25 +53,25 @@ internal fun AlarmBlock(sleepMin: Int) {
             PixelIcon(Sprite.BELL, null, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                Text(if (ringing) "Ringing" else if (time != null) clockText(context, time) else "Alarm", style = MaterialTheme.typography.titleMedium)
+                Text(if (ringing) tr("Ringing", "Dzwoni") else if (time != null) clockText(context, time) else tr("Alarm", "Budzik"), style = MaterialTheme.typography.titleMedium)
                 // Counted from now when it was just set: the minute on screen may be almost over.
                 val left = time?.let { ((it - maxOf(minute, System.currentTimeMillis()) + 59_999) / 60_000).toInt().coerceAtLeast(0) }
                 val muted = time != null && remember(time, minute) { context.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM) == 0 }
                 Hint(
                     when {
                         ringing -> alarmOver()
-                        failed -> "The phone did not allow an alarm"
-                        muted -> "The alarm volume of this phone is off"
-                        left != null -> "Rings in ${minutesText(left)}"
-                        else -> "Sleep goal ${minutesText(sleepMin)}. Rings once"
+                        failed -> tr("The phone did not allow an alarm", "Telefon nie pozwolił ustawić budzika")
+                        muted -> tr("The alarm volume of this phone is off", "Głośność budzika w telefonie jest na zero")
+                        left != null -> tr("Rings in ${minutesText(left)}", "Zadzwoni za ${minutesText(left)}")
+                        else -> tr("Sleep goal ${minutesText(sleepMin)}. Rings once", "Cel snu: ${minutesText(sleepMin)}. Dzwoni raz")
                     },
                 )
             }
             Spacer(Modifier.width(12.dp))
             when {
-                ringing -> PixelButton("Stop", { WakeAlarm.stop(context) })
-                time != null -> PixelButton("Turn off", { WakeAlarm.clear(context) }, kind = ButtonKind.SECONDARY)
-                else -> PixelButton("Ring in ${minutesText(sleepMin)}", { failed = !WakeAlarm.set(context, sleepMin) })
+                ringing -> PixelButton(tr("Stop", "Zatrzymaj"), { WakeAlarm.stop(context) })
+                time != null -> PixelButton(tr("Turn off", "Wyłącz"), { WakeAlarm.clear(context) }, kind = ButtonKind.SECONDARY)
+                else -> PixelButton(tr("Ring in ${minutesText(sleepMin)}", "Budź za ${minutesText(sleepMin)}"), { failed = !WakeAlarm.set(context, sleepMin) })
             }
         }
     }

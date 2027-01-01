@@ -31,6 +31,7 @@ import com.tima.planer2027.data.Metric
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.pixel.Pixel
@@ -80,14 +81,14 @@ class OutdoorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!wanted(this)) {
             // Once started as a foreground service it must show up, even only to stop.
-            if (!inForeground && Build.VERSION.SDK_INT < 31) runCatching { startForeground(NOTIFICATION, notification("Starting to measure")) }
+            if (!inForeground && Build.VERSION.SDK_INT < 31) runCatching { startForeground(NOTIFICATION, notification(tr("Starting to measure", "Zaczynam mierzyć"))) }
             stopSelf()
             return START_NOT_STICKY
         }
         // Again when the app is in front: that renews the right to use location.
         if (!inForeground || Trackers.visible()) {
             try {
-                shownText = shownText.ifEmpty { "Starting to measure" }
+                shownText = shownText.ifEmpty { tr("Starting to measure", "Zaczynam mierzyć") }
                 ServiceCompat.startForeground(this, NOTIFICATION, notification(shownText), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } catch (e: RuntimeException) {
                 // ForegroundServiceStartNotAllowedException or SecurityException: Trackers.start tries again when the app is opened.
@@ -104,8 +105,8 @@ class OutdoorService : Service() {
     private fun work() {
         val measure = measures(this)
         if (measure && !measuring) { measuring = true; sampleNow() }
-        if (!measure && measuring) { measuring = false; alarms.cancel(onAlarm); place = null; lastFix = null; say("Home reminder is on") }
-        if (!measure && shownText.startsWith("Starting")) say("Home reminder is on")
+        if (!measure && measuring) { measuring = false; alarms.cancel(onAlarm); place = null; lastFix = null }
+        if (!measure) say(tr("Home reminder is on", "Przypomnienie w domu jest włączone"))
         val remind = HomeReminder.ready(this)
         if (remind && reminding?.isActive != true) reminding = scope.launch { HomeReminder.run(this@OutdoorService, places) }
         if (!remind) { reminding?.cancel(); reminding = null }
@@ -239,11 +240,12 @@ class OutdoorService : Service() {
     private suspend fun show(place: Place?, today: LocalDate) {
         val minutes = planer.repo.dayNow(today)[Metric.OUTDOOR_MIN] ?: 0
         val text = when (place) {
-            null -> if (withContext(places) { locations.isProviderEnabled(LocationManager.GPS_PROVIDER) }) "Looking for a GPS signal" else "Location is switched off"
-            Place.WALKING -> "Walking outside. Today: ${minutesText(minutes)}"
-            Place.OUTDOORS -> "Outdoors now. Today: ${minutesText(minutes)}"
-            Place.RIDING -> "Riding, not counted. Today: ${minutesText(minutes)}"
-            Place.INDOORS -> "Indoors now. Today: ${minutesText(minutes)}"
+            null -> if (withContext(places) { locations.isProviderEnabled(LocationManager.GPS_PROVIDER) }) tr("Looking for a GPS signal", "Szukam sygnału GPS")
+                else tr("Location is switched off", "Lokalizacja jest wyłączona")
+            Place.WALKING -> tr("Walking outside. Today: ", "Spacer na dworze. Dziś: ") + minutesText(minutes)
+            Place.OUTDOORS -> tr("Outdoors now. Today: ", "Teraz na dworze. Dziś: ") + minutesText(minutes)
+            Place.RIDING -> tr("Riding, not counted. Today: ", "Jazda, nie liczy się. Dziś: ") + minutesText(minutes)
+            Place.INDOORS -> tr("Indoors now. Today: ", "Teraz w budynku. Dziś: ") + minutesText(minutes)
         }
         // Switched off during the look.
         if (measures(this)) say(text)
@@ -258,15 +260,15 @@ class OutdoorService : Service() {
 
     private fun notification(text: String): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Time outdoors", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Always there while time outdoors is measured"
+            NotificationChannel(CHANNEL, tr("Time outdoors", "Czas na dworze"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Always there while time outdoors is measured", "Widoczne zawsze, gdy mierzony jest czas na dworze")
                 setShowBadge(false)
             },
         )
         val open = PendingIntent.getActivity(this, NOTIFICATION, MainActivity.intent(this, Dest.Today), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tree)
-            .setContentTitle(if (measures(this)) "Time outdoors" else "Planer 2027").setContentText(text).setContentIntent(open)
+            .setContentTitle(if (measures(this)) tr("Time outdoors", "Czas na dworze") else "Planer 2027").setContentText(text).setContentIntent(open)
             .setColor(Pixel.Primary.toArgb()).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED) }

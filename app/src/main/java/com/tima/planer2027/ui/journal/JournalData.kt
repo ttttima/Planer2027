@@ -17,10 +17,10 @@ data class MonthSection(val month: YearMonth, val entries: List<JournalEntry>) {
 fun sections(entries: List<JournalEntry>): List<MonthSection> =
     entries.sortedByDescending { it.date }.groupBy { YearMonth.from(it.date) }.map { (m, e) -> MonthSection(m, e) }
 
-/** Looks in both texts and the written-out date, so "march" works too. */
+/** Looks in both texts and the written-out date, so "march" works too. Polish dates say "marca": the bare month name makes "marzec" work. */
 fun search(entries: List<JournalEntry>, query: String): List<JournalEntry> {
     val q = query.trim()
-    return if (q.isEmpty()) entries else entries.filter { e -> listOf(e.learned, e.note, dateText(e.date)).any { it.contains(q, ignoreCase = true) } }
+    return if (q.isEmpty()) entries else entries.filter { e -> listOf(e.learned, e.note, dateText(e.date), monthName(e.date.monthValue)).any { it.contains(q, ignoreCase = true) } }
 }
 
 /** Where [query] stands in [text], without overlaps. */

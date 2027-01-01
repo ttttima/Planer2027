@@ -1,13 +1,19 @@
 package com.tima.planer2027.ui.year
 
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.DayData
 import com.tima.planer2027.data.Metric
 import com.tima.planer2027.data.PLAN_YEAR
 import com.tima.planer2027.data.Task
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.forms
+import com.tima.planer2027.tr
+import com.tima.planer2027.ui.monthName
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -65,9 +71,9 @@ internal fun daysBegun(today: LocalDate): Int =
     (ChronoUnit.DAYS.between(YEAR_START, today) + 1).coerceIn(0, YEAR_START.lengthOfYear().toLong()).toInt()
 
 internal fun yearProgressText(today: LocalDate): String = when {
-    today < YEAR_START -> ChronoUnit.DAYS.between(today, YEAR_START).toInt().let { "Begins in ${counted(it, "day")}" }
-    today > YEAR_END -> "The year is complete"
-    else -> "Day ${daysBegun(today)} of ${YEAR_START.lengthOfYear()}"
+    today < YEAR_START -> ChronoUnit.DAYS.between(today, YEAR_START).toInt().let { tr("Begins in ", "Zaczyna się za ") + daysText(it) }
+    today > YEAR_END -> tr("The year is complete", "Rok zakończony")
+    else -> tr("Day ${daysBegun(today)} of ${YEAR_START.lengthOfYear()}", "Dzień ${daysBegun(today)} z ${YEAR_START.lengthOfYear()}")
 }
 
 /**
@@ -140,6 +146,11 @@ internal fun monthSummary(month: YearMonth, days: Map<LocalDate, DayData>, score
     )
 }
 
+/** A month to compare with, as [change] wants it. Polish needs the preposition in it: "w styczniu", but "we wrześniu". */
+internal fun inMonth(month: Int): String = if (!Words.polish) monthName(month) else listOf(
+    "w styczniu", "w lutym", "w marcu", "w kwietniu", "w maju", "w czerwcu", "w lipcu", "w sierpniu", "we wrześniu", "w październiku", "w listopadzie", "w grudniu",
+)[month - 1]
+
 /** How this month's daily average differs from the one before. */
 internal data class Change(val text: String, val better: Boolean?)
 
@@ -147,8 +158,8 @@ internal fun change(now: Int?, before: Int?, beforeName: String, lessIsBetter: B
     if (now == null || before == null) return null
     val d = now - before
     // A difference too small to show is none.
-    if (format(abs(d)) == format(0)) return Change("Same as $beforeName", null)
-    return Change("${format(abs(d))} ${if (d > 0) "more" else "less"} than $beforeName", (d < 0) == lessIsBetter)
+    if (format(abs(d)) == format(0)) return Change(tr("Same as $beforeName", "Tyle samo co $beforeName"), null)
+    return Change("${format(abs(d))} ${if (d > 0) tr("more than", "więcej niż") else tr("less than", "mniej niż")} $beforeName", (d < 0) == lessIsBetter)
 }
 
 /** Open tasks from today on, then the ones whose day has passed; each in date order. */
@@ -160,4 +171,11 @@ internal fun openTasks(month: YearMonth, days: Map<LocalDate, DayData>, today: L
 internal fun plannableDays(month: YearMonth, today: LocalDate): List<LocalDate> =
     (1..month.lengthOfMonth()).map(month::atDay).filter { it >= today }
 
-internal fun counted(n: Int, noun: String) = "$n $noun${if (n == 1) "" else "s"}"
+/** [noun] is English and takes an "s"; the others are the Polish forms. */
+internal fun counted(n: Int, noun: String, one: String, few: String, many: String) = "$n " + tr(if (n == 1) noun else "${noun}s", forms(n, one, few, many))
+internal fun daysText(n: Int) = counted(n, "day", "dzień", "dni", "dni")
+internal fun scoredText(n: Int) = daysText(n) + tr(" scored", " z wynikiem")
+
+/** Short enough for a seventh of a phone's width, unlike "niedz." */
+internal fun weekdayText(day: DayOfWeek): String =
+    if (Words.polish) listOf("Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd")[day.value - 1] else day.getDisplayName(TextStyle.SHORT, Words.locale)

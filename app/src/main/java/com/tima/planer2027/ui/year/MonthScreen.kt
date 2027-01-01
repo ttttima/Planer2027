@@ -50,14 +50,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.PlanerApp
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.Metric
 import com.tima.planer2027.data.MonthPage
 import com.tima.planer2027.data.PLAN_YEAR
 import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Task
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
+import com.tima.planer2027.ui.capital
 import com.tima.planer2027.ui.dateText
 import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
@@ -82,8 +85,6 @@ import com.tima.planer2027.ui.shortDate
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -120,43 +121,46 @@ fun MonthScreen(month: Int, nav: Nav) {
                     CellInfo(scores[d], day?.tasks?.count { !it.done } ?: 0, !day?.learned.isNullOrBlank())
                 }, { nav.open(Dest.Day(it)) })
                 FlowRow(CardSide.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Swatch(OpenMark, "open tasks")
-                    Swatch(LearnedMark, "learned")
+                    Swatch(OpenMark, tr("open tasks", "otwarte zadania"))
+                    Swatch(LearnedMark, tr("learned", "nauka"))
                 }
             }
         }
-        item("summary") { SummaryPanel(now, last, monthName(before.monthValue), nav) }
-        item("goals") { GoalsPanel("Month goals", month, goals, "No goals for ${monthName(month)} yet.", CardSide) }
+        item("summary") { SummaryPanel(now, last, inMonth(before.monthValue), nav) }
+        item("goals") {
+            val none = tr("No goals for ${monthName(month)} yet.", "Nie ma jeszcze celów na ${monthName(month).lowercase(Words.locale)}.")
+            GoalsPanel(tr("Month goals", "Cele miesiąca"), month, goals, none, CardSide)
+        }
         item("pages") {
             PixelPanel(CardSide.fillMaxWidth()) {
-                SectionHeader("Intention", icon = Sprite.CANDLE)
+                SectionHeader(tr("Intention", "Zamiar"), icon = Sprite.CANDLE)
                 PixelTextField(
-                    page.intention, { draft.page = page.copy(intention = it) }, "What is this month for?", minLines = 3,
+                    page.intention, { draft.page = page.copy(intention = it) }, tr("What is this month for?", "Jaki plan na ten miesiąc?"), minLines = 3,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
                 )
                 Spacer(Modifier.height(20.dp))
-                SectionHeader("Reflection", icon = Sprite.QUILL)
+                SectionHeader(tr("Reflection", "Refleksja"), icon = Sprite.QUILL)
                 PixelTextField(
-                    page.reflection, { draft.page = page.copy(reflection = it) }, "How did it go? What will you carry on?", minLines = 3,
+                    page.reflection, { draft.page = page.copy(reflection = it) }, tr("How did it go? What will you carry on?", "Jak poszło? Co zostaje na dłużej?"), minLines = 3,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
                 )
             }
         }
         item("tasks") {
             PixelPanel(CardSide.fillMaxWidth()) {
-                SectionHeader("Upcoming tasks", icon = Sprite.SCROLL)
+                SectionHeader(tr("Upcoming tasks", "Nadchodzące zadania"), icon = Sprite.SCROLL)
                 if (upcoming.isEmpty()) Text(
-                    if (plannable.isEmpty()) "This month is over." else "Nothing planned for the days ahead.",
+                    if (plannable.isEmpty()) tr("This month is over.", "Ten miesiąc już minął.") else tr("Nothing planned for the days ahead.", "Na kolejne dni nic nie ma w planach."),
                     Modifier.padding(top = 4.dp, bottom = 8.dp), color = Pixel.TextSoft,
                 )
                 upcoming.forEach { TaskRow(it, app, nav) }
                 if (plannable.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    PixelButton("Add a task", { adding = true }, Modifier.fillMaxWidth(), icon = Sprite.PLUS)
+                    PixelButton(tr("Add a task", "Dodaj zadanie"), { adding = true }, Modifier.fillMaxWidth(), icon = Sprite.PLUS)
                 }
                 if (missed.isNotEmpty()) {
                     Spacer(Modifier.height(20.dp))
-                    SectionHeader("Left unfinished", icon = Sprite.SKULL)
+                    SectionHeader(tr("Left unfinished", "Niedokończone"), icon = Sprite.SKULL)
                     missed.forEach { TaskRow(it, app, nav) }
                 }
             }
@@ -209,12 +213,12 @@ private fun MonthCover(month: Int, nav: Nav) {
             // Dark enough for the name and the arrows even over snow.
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Pixel.Ink.copy(alpha = 0f), 0.7f to Pixel.Ink.copy(alpha = 0.8f), 1f to Pixel.Ink.copy(alpha = 0.95f))))
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                PixelIconButton(Sprite.LEFT, "Previous month", { nav.replace(Dest.Month(month - 1)) }, enabled = month > 1)
+                PixelIconButton(Sprite.LEFT, tr("Previous month", "Poprzedni miesiąc"), { nav.replace(Dest.Month(month - 1)) }, enabled = month > 1)
                 Text(
                     monthName(month), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
                     textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                 )
-                PixelIconButton(Sprite.RIGHT, "Next month", { nav.replace(Dest.Month(month + 1)) }, enabled = month < 12)
+                PixelIconButton(Sprite.RIGHT, tr("Next month", "Następny miesiąc"), { nav.replace(Dest.Month(month + 1)) }, enabled = month < 12)
             }
         }
     }
@@ -234,7 +238,7 @@ private fun CalendarGrid(month: YearMonth, today: LocalDate, info: (LocalDate) -
         Row(Modifier.clearAndSetSemantics { }) {
             DayOfWeek.entries.forEach {
                 Text(
-                    it.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), Modifier.weight(1f).padding(vertical = 4.dp),
+                    weekdayText(it), Modifier.weight(1f).padding(vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                 )
             }
@@ -255,10 +259,10 @@ private fun DayCell(day: LocalDate, today: LocalDate, info: CellInfo, modifier: 
     val isToday = day == today
     val spoken = buildList {
         add(dateText(day))
-        if (isToday) add("today")
-        if (info.score != null) add("score ${info.score}") else if (day <= today) add("no score")
-        if (info.openTasks > 0) add(counted(info.openTasks, "open task"))
-        if (info.learned) add("learned something")
+        if (isToday) add(tr("today", "dziś"))
+        if (info.score != null) add(tr("score ${info.score}", "wynik ${info.score}")) else if (day <= today) add(tr("no score", "brak wyniku"))
+        if (info.openTasks > 0) add(counted(info.openTasks, "open task", "otwarte zadanie", "otwarte zadania", "otwartych zadań"))
+        if (info.learned) add(tr("learned something", "nauka zapisana"))
     }.joinToString()
     Box(
         // Together 48dp wide on a 360dp phone; the space between two days belongs to the target.
@@ -287,35 +291,35 @@ private fun DayCell(day: LocalDate, today: LocalDate, info: CellInfo, modifier: 
 private fun SummaryPanel(now: MonthSummary, last: MonthSummary, lastName: String, nav: Nav) {
     fun colour(c: Change?) = when (c?.better) { true -> Pixel.scoreText(STREAK_SCORE); false -> Pixel.Warm; null -> Pixel.TextSoft }
     PixelPanel(CardSide.fillMaxWidth()) {
-        SectionHeader("Month summary", icon = Sprite.CHART)
-        val score = change(now.average, last.average, lastName) { counted(it, "point") }
+        SectionHeader(tr("Month summary", "Podsumowanie miesiąca"), icon = Sprite.CHART)
+        val score = change(now.average, last.average, lastName) { counted(it, "point", "punkt", "punkty", "punktów") }
         PropertyRow(
-            Sprite.SHIELD, "Average score", now.average?.toString() ?: "--", hint = score?.text, hintColor = colour(score),
-            valueHint = "${counted(now.scored, "day")} scored",
+            Sprite.SHIELD, tr("Average score", "Średni wynik"), now.average?.toString() ?: "--", hint = score?.text, hintColor = colour(score),
+            valueHint = scoredText(now.scored),
         )
         PropertyRow(
-            Sprite.CROWN, "Best day", now.best?.second?.toString() ?: "--", valueColor = if (now.best == null) Pixel.Text else Pixel.Pink,
-            hint = now.best?.let { shortDate(it.first) } ?: "No scored day yet", onClick = now.best?.let { { nav.open(Dest.Day(it.first)) } },
+            Sprite.CROWN, tr("Best day", "Najlepszy dzień"), now.best?.second?.toString() ?: "--", valueColor = if (now.best == null) Pixel.Text else Pixel.Pink,
+            hint = now.best?.let { shortDate(it.first).capital() } ?: tr("No scored day yet", "Brak dni z wynikiem"), onClick = now.best?.let { { nav.open(Dest.Day(it.first)) } },
         )
         @Composable
         fun metric(icon: Sprite, label: String, m: Metric, lessIsBetter: Boolean = false, format: (Int) -> String) {
             val s = now.metrics[m]
             val c = change(s?.average, last.metrics[m]?.average, lastName, lessIsBetter, format)
             PropertyRow(
-                icon, label, s?.let { "${format(it.average)} a day" } ?: "--", hint = c?.text, hintColor = colour(c),
-                valueHint = s?.let { "${format(it.total)} in all" },
+                icon, label, s?.let { format(it.average) + tr(" a day", " dziennie") } ?: "--", hint = c?.text, hintColor = colour(c),
+                valueHint = s?.let { format(it.total).let { t -> tr("$t in all", "Razem $t") } },
             )
         }
-        metric(Sprite.EYE, "Screen time", Metric.SCREEN_MIN, lessIsBetter = true, format = ::minutesText)
-        metric(Sprite.TREE, "Outdoors", Metric.OUTDOOR_MIN, format = ::minutesText)
-        metric(Sprite.POTION, "Water", Metric.WATER_ML, format = ::litresText)
+        metric(Sprite.EYE, tr("Screen time", "Czas ekranu"), Metric.SCREEN_MIN, lessIsBetter = true, format = ::minutesText)
+        metric(Sprite.TREE, tr("Outdoors", "Na dworze"), Metric.OUTDOOR_MIN, format = ::minutesText)
+        metric(Sprite.POTION, tr("Water", "Woda"), Metric.WATER_ML, format = ::litresText)
         PropertyRow(
-            Sprite.SWORD, "Workouts", now.workouts?.toString() ?: "--", hint = last.workouts?.let { "$it in $lastName" },
-            valueHint = now.metrics[Metric.WORKOUT_MIN]?.let { "${minutesText(it.total)} in all" },
+            Sprite.SWORD, tr("Workouts", "Treningi"), now.workouts?.toString() ?: "--", hint = last.workouts?.let { tr("$it in $lastName", "$it $lastName") },
+            valueHint = now.metrics[Metric.WORKOUT_MIN]?.let { minutesText(it.total).let { t -> tr("$t in all", "Razem $t") } },
         )
-        metric(Sprite.BOOT, "Steps", Metric.STEPS, format = ::numberText)
-        metric(Sprite.BED, "Sleep", Metric.SLEEP_MIN, format = ::minutesText)
-        Text("Averages count only days with a value.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+        metric(Sprite.BOOT, tr("Steps", "Kroki"), Metric.STEPS, format = ::numberText)
+        metric(Sprite.BED, tr("Sleep", "Sen"), Metric.SLEEP_MIN, format = ::minutesText)
+        Text(tr("Averages count only days with a value.", "Średnie obejmują tylko dni z danymi."), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
     }
 }
 
@@ -324,7 +328,7 @@ private fun TaskRow(task: Task, app: PlanerApp, nav: Nav) {
     // A task planned for later is opened, not ticked off by a stray tap.
     if (task.day > LocalDate.now()) {
         Row(
-            Modifier.fillMaxWidth().clip(Round.Small).heightIn(min = 48.dp).clickable(onClickLabel = "Open day", role = Role.Button) { nav.open(Dest.Day(task.day)) },
+            Modifier.fillMaxWidth().clip(Round.Small).heightIn(min = 48.dp).clickable(onClickLabel = tr("Open day", "Otwórz dzień"), role = Role.Button) { nav.open(Dest.Day(task.day)) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PixelIcon(Sprite.SCROLL, null, size = 20.dp)
@@ -335,7 +339,7 @@ private fun TaskRow(task: Task, app: PlanerApp, nav: Nav) {
     }
     PixelCheckRow(task.title, task.done, { done -> app.writeInOrder { updateTask(task.copy(done = done)) } }, trailing = {
         Box(
-            Modifier.clip(Round.Small).heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(onClickLabel = "Open day", role = Role.Button) { nav.open(Dest.Day(task.day)) }.padding(start = 8.dp),
+            Modifier.clip(Round.Small).heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(onClickLabel = tr("Open day", "Otwórz dzień"), role = Role.Button) { nav.open(Dest.Day(task.day)) }.padding(start = 8.dp),
             Alignment.CenterEnd,
         ) { Text(shortDate(task.day), style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft, maxLines = 1) }
     })
@@ -347,9 +351,9 @@ private fun AddTaskDialog(days: List<LocalDate>, onDismiss: () -> Unit, onAdd: (
     var chosen by rememberSaveable { mutableStateOf(days.first().toEpochDay()) }
     // Midnight may pass while the dialog is open.
     val day = days.firstOrNull { it.toEpochDay() == chosen } ?: days.first()
-    PixelDialog("New task", onDismiss) {
+    PixelDialog(tr("New task", "Nowe zadanie"), onDismiss) {
         DialogBody {
-            PixelTextField(title, { title = it }, "What must be done?", singleLine = false, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
+            PixelTextField(title, { title = it }, tr("What must be done?", "Co jest do zrobienia?"), singleLine = false, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
             Text(dateText(day), color = Pixel.TextSoft)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(days, key = { it.toEpochDay() }) { d ->
@@ -360,13 +364,13 @@ private fun AddTaskDialog(days: List<LocalDate>, onDismiss: () -> Unit, onAdd: (
                             .selectable(on, role = Role.RadioButton) { chosen = d.toEpochDay() }.semantics { contentDescription = dateText(d) },
                         Arrangement.Center, Alignment.CenterHorizontally,
                     ) {
-                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall, color = if (on) Pixel.Text else Pixel.TextSoft, maxLines = 1)
+                        Text(weekdayText(d.dayOfWeek), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall, color = if (on) Pixel.Text else Pixel.TextSoft, maxLines = 1)
                         Text("${d.dayOfMonth}", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall)
                     }
                 }
             }
-            PixelButton("Add", { onAdd(day, title.trim()) }, Modifier.fillMaxWidth(), enabled = title.isNotBlank())
-            PixelButton("Cancel", onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+            PixelButton(tr("Add", "Dodaj"), { onAdd(day, title.trim()) }, Modifier.fillMaxWidth(), enabled = title.isNotBlank())
+            PixelButton(tr("Cancel", "Anuluj"), onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         }
     }
 }

@@ -1,7 +1,9 @@
 package com.tima.planer2027.ui.settings
 
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.ScorePart
 import com.tima.planer2027.data.Settings
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.numberText
@@ -9,16 +11,19 @@ import com.tima.planer2027.ui.pixel.Sprite
 
 /** One stepper in "Goals", in onboarding and in settings. */
 enum class GoalStep(
-    val label: String, val hint: String, val icon: Sprite, val step: Int, val range: IntRange,
+    private val en: String, private val pl: String, private val hintEn: String, private val hintPl: String, val icon: Sprite, val step: Int, val range: IntRange,
     val text: (Int) -> String, val get: (Settings) -> Int, val set: (Settings, Int) -> Settings,
 ) {
-    SCREEN("Screen time", "At most, per day", Sprite.EYE, 15, 15..960, ::minutesText, { it.goals.screenMin }, { s, v -> s.copy(goals = s.goals.copy(screenMin = v)) }),
-    OUTDOOR("Outdoors", "At least, per day", Sprite.TREE, 10, 10..720, ::minutesText, { it.goals.outdoorMin }, { s, v -> s.copy(goals = s.goals.copy(outdoorMin = v)) }),
-    WATER("Water", "Per day", Sprite.POTION, 250, 250..8000, ::litresText, { it.goals.waterMl }, { s, v -> s.copy(goals = s.goals.copy(waterMl = v)) }),
-    CUP("Your cup", "Added by one tap", Sprite.POTION, 50, 50..1000, { "$it ml" }, { it.cupMl }, { s, v -> s.copy(cupMl = v) }),
-    WORKOUT("Workout", "Per day", Sprite.SWORD, 5, 5..300, ::minutesText, { it.goals.workoutMin }, { s, v -> s.copy(goals = s.goals.copy(workoutMin = v)) }),
-    STEPS("Steps", "Per day", Sprite.BOOT, 500, 500..50_000, ::numberText, { it.goals.steps }, { s, v -> s.copy(goals = s.goals.copy(steps = v)) }),
-    SLEEP("Sleep", "Per night", Sprite.BED, 15, 180..840, ::minutesText, { it.goals.sleepMin }, { s, v -> s.copy(goals = s.goals.copy(sleepMin = v)) });
+    SCREEN("Screen time", "Czas ekranu", "At most, per day", "Najwyżej, na dzień", Sprite.EYE, 15, 15..960, ::minutesText, { it.goals.screenMin }, { s, v -> s.copy(goals = s.goals.copy(screenMin = v)) }),
+    OUTDOOR("Outdoors", "Na dworze", "At least, per day", "Co najmniej, na dzień", Sprite.TREE, 10, 10..720, ::minutesText, { it.goals.outdoorMin }, { s, v -> s.copy(goals = s.goals.copy(outdoorMin = v)) }),
+    WATER("Water", "Woda", "Per day", "Na dzień", Sprite.POTION, 250, 250..8000, ::litresText, { it.goals.waterMl }, { s, v -> s.copy(goals = s.goals.copy(waterMl = v)) }),
+    CUP("Your cup", "Twój kubek", "Added by one tap", "Na jedno dotknięcie", Sprite.POTION, 50, 50..1000, { "$it ml" }, { it.cupMl }, { s, v -> s.copy(cupMl = v) }),
+    WORKOUT("Workout", "Trening", "Per day", "Na dzień", Sprite.SWORD, 5, 5..300, ::minutesText, { it.goals.workoutMin }, { s, v -> s.copy(goals = s.goals.copy(workoutMin = v)) }),
+    STEPS("Steps", "Kroki", "Per day", "Na dzień", Sprite.BOOT, 500, 500..50_000, ::numberText, { it.goals.steps }, { s, v -> s.copy(goals = s.goals.copy(steps = v)) }),
+    SLEEP("Sleep", "Sen", "Per night", "Na noc", Sprite.BED, 15, 180..840, ::minutesText, { it.goals.sleepMin }, { s, v -> s.copy(goals = s.goals.copy(sleepMin = v)) });
+
+    val label get() = tr(en, pl)
+    val hint get() = tr(hintEn, hintPl)
 
     fun move(s: Settings, up: Boolean): Settings = set(s, stepped(get(s), up, step, range))
 }
@@ -46,14 +51,14 @@ fun shares(weights: Map<ScorePart, Int>): Map<ScorePart, Int> {
     return floors.mapValues { (p, v) -> if (p in extra) v + 1 else v }
 }
 
-val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+val DAY_NAMES get() = if (Words.polish) listOf("Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd") else listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 /** [mask] as in Habit.daysMask. */
 fun daysText(mask: Int): String = when (mask and 127) {
-    0 -> "No days"
-    127 -> "Every day"
-    31 -> "Weekdays"
-    96 -> "Weekends"
+    0 -> tr("No days", "Brak")
+    127 -> tr("Every day", "Codziennie")
+    31 -> tr("Weekdays", "Pn-Pt")
+    96 -> tr("Weekends", "Weekendy")
     else -> DAY_NAMES.filterIndexed { i, _ -> mask shr i and 1 == 1 }.joinToString(", ")
 }
 
@@ -61,30 +66,36 @@ fun clockText(hour: Int, minute: Int): String = "${hour.toString().padStart(2, '
 
 /** What a habit icon shows, for screen readers. The stored names are older than the pictures. */
 fun iconName(s: Sprite): String = when (s) {
-    Sprite.SWORD -> "dumbbell"
-    Sprite.BOOK -> "notebook"
-    Sprite.POTION -> "water drop"
-    Sprite.BOOT -> "running shoe"
-    Sprite.QUILL -> "pencil"
-    Sprite.SHIELD -> "badge"
-    Sprite.CROWN -> "trophy"
-    Sprite.KEY -> "download"
-    Sprite.CANDLE -> "light bulb"
-    Sprite.RAVEN -> "bird"
-    Sprite.GEM -> "sparkle"
-    Sprite.SKULL -> "flag"
+    Sprite.SWORD -> tr("dumbbell", "hantle")
+    Sprite.BOOK -> tr("notebook", "zeszyt")
+    Sprite.POTION -> tr("water drop", "kropla wody")
+    Sprite.BOOT -> tr("running shoe", "but do biegania")
+    Sprite.QUILL -> tr("pencil", "ołówek")
+    Sprite.SHIELD -> tr("badge", "odznaka")
+    Sprite.CROWN -> tr("trophy", "puchar")
+    Sprite.KEY -> tr("download", "pobieranie")
+    Sprite.CANDLE -> tr("light bulb", "żarówka")
+    Sprite.RAVEN -> tr("bird", "ptak")
+    Sprite.GEM -> tr("sparkle", "iskierka")
+    Sprite.SKULL -> tr("flag", "flaga")
+    Sprite.FLAME -> tr("flame", "płomień")
+    Sprite.TREE -> tr("tree", "drzewo")
+    Sprite.BED -> tr("bed", "łóżko")
+    Sprite.HEART -> tr("heart", "serce")
+    Sprite.STAR -> tr("star", "gwiazda")
+    Sprite.CAT -> tr("cat", "kot")
     else -> s.name.lowercase()
 }
 
 /** [name] and [icon] of habits offered at the start. */
 data class StarterHabit(val name: String, val icon: Sprite)
-val STARTER_HABITS = listOf(
-    StarterHabit("Read 10 pages", Sprite.BOOK),
-    StarterHabit("Stretch", Sprite.SHIELD),
-    StarterHabit("Take a walk", Sprite.BOOT),
-    StarterHabit("No phone in bed", Sprite.BED),
-    StarterHabit("Meditate", Sprite.CANDLE),
-    StarterHabit("Write a few lines", Sprite.QUILL),
-    StarterHabit("Tidy one thing", Sprite.STAR),
-    StarterHabit("Eat something green", Sprite.TREE),
+val STARTER_HABITS get() = listOf(
+    StarterHabit(tr("Read 10 pages", "10 stron książki"), Sprite.BOOK),
+    StarterHabit(tr("Stretch", "Rozciąganie"), Sprite.SHIELD),
+    StarterHabit(tr("Take a walk", "Spacer"), Sprite.BOOT),
+    StarterHabit(tr("No phone in bed", "Bez telefonu w łóżku"), Sprite.BED),
+    StarterHabit(tr("Meditate", "Medytacja"), Sprite.CANDLE),
+    StarterHabit(tr("Write a few lines", "Kilka zdań na papierze"), Sprite.QUILL),
+    StarterHabit(tr("Tidy one thing", "Jedna rzecz posprzątana"), Sprite.STAR),
+    StarterHabit(tr("Eat something green", "Coś zielonego do jedzenia"), Sprite.TREE),
 )

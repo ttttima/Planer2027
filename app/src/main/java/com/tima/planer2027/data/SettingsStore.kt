@@ -2,6 +2,7 @@ package com.tima.planer2027.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.tima.planer2027.Lang
 import com.tima.planer2027.track.Home
 import com.tima.planer2027.track.TIKTOK
 import com.tima.planer2027.ui.pixel.Look
@@ -29,6 +30,7 @@ data class Settings(
     /** Keeps the places of the day until its results are out. Needs [trackOutdoors], whose service does the work. */
     val trackTrail: Boolean = false,
     val look: Look = Look.MIDNIGHT,
+    val lang: Lang = Lang.ENGLISH,
 )
 
 /** The first look for a name this version does not know. */
@@ -52,7 +54,7 @@ class SettingsStore(context: Context) {
             putBoolean("results_enabled", s.resultsEnabled)
             putBoolean("track_outdoors", s.trackOutdoors); putBoolean("health_connect", s.useHealthConnect)
             putInt("cup_ml", s.cupMl)
-            putString("look", s.look.name); putBoolean("track_trail", s.trackTrail); putBoolean("home_reminder", s.homeReminder); putStringSet("home_apps", s.homeApps)
+            putString("look", s.look.name); putString("lang", s.lang.name); putBoolean("track_trail", s.trackTrail); putBoolean("home_reminder", s.homeReminder); putStringSet("home_apps", s.homeApps)
             // As text: preferences have no doubles, and a float is off by metres.
             if (s.home == null) { remove("home_lat"); remove("home_lon") } else { putString("home_lat", s.home.lat.toString()); putString("home_lon", s.home.lon.toString()) }
         }
@@ -76,6 +78,7 @@ class SettingsStore(context: Context) {
             useHealthConnect = prefs.getBoolean("health_connect", d.useHealthConnect),
             cupMl = prefs.getInt("cup_ml", d.cupMl),
             look = lookOf(prefs.getString("look", null)),
+            lang = Lang.of(prefs.getString("lang", null)),
             trackTrail = prefs.getBoolean("track_trail", d.trackTrail),
             homeReminder = prefs.getBoolean("home_reminder", d.homeReminder),
             home = prefs.getString("home_lat", null)?.toDoubleOrNull()?.let { lat -> prefs.getString("home_lon", null)?.toDoubleOrNull()?.let { Home(lat, it) } },

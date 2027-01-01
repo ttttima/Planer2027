@@ -1,18 +1,21 @@
 package com.tima.planer2027.data
 
+import com.tima.planer2027.tr
 import kotlin.math.roundToInt
 
 /** What the day score is made of. [key] is stored in settings. */
-enum class ScorePart(val key: String, val label: String, val defaultWeight: Int) {
-    SCREEN("screen", "Screen time", 20),
-    OUTDOOR("outdoor", "Outdoors", 15),
-    WATER("water", "Water", 15),
-    WORKOUT("workout", "Workout", 15),
-    STEPS("steps", "Steps", 10),
-    SLEEP("sleep", "Sleep", 10),
-    TASKS("tasks", "Tasks", 5),
-    HABITS("habits", "Habits", 5),
-    LEARNED("learned", "Learned", 5),
+enum class ScorePart(val key: String, private val en: String, private val pl: String, val defaultWeight: Int) {
+    SCREEN("screen", "Screen time", "Czas ekranu", 20),
+    OUTDOOR("outdoor", "Outdoors", "Na dworze", 15),
+    WATER("water", "Water", "Woda", 15),
+    WORKOUT("workout", "Workout", "Trening", 15),
+    STEPS("steps", "Steps", "Kroki", 10),
+    SLEEP("sleep", "Sleep", "Sen", 10),
+    TASKS("tasks", "Tasks", "Zadania", 5),
+    HABITS("habits", "Habits", "Nawyki", 5),
+    LEARNED("learned", "Learned", "Nauka", 5);
+
+    val label get() = tr(en, pl)
 }
 
 data class Goals(
@@ -64,11 +67,11 @@ object Scoring {
 
     /** S, A, B, C, D or F, and a plain word for it. */
     fun rank(score: Int): Pair<String, String> = when {
-        score >= 95 -> "S" to "Outstanding"
-        score >= 80 -> "A" to "Great"
-        score >= 65 -> "B" to "Good"
-        score >= 50 -> "C" to "Fair"
-        score >= 30 -> "D" to "Low"
-        else -> "F" to "Rough"
+        score >= 95 -> "S" to tr("Outstanding", "Wybitnie")
+        score >= 80 -> "A" to tr("Great", "Świetnie")
+        score >= 65 -> "B" to tr("Good", "Dobrze")
+        score >= 50 -> "C" to tr("Fair", "Nieźle")
+        score >= 30 -> "D" to tr("Low", "Słabo")
+        else -> "F" to tr("Rough", "Ciężko")
     }
 }

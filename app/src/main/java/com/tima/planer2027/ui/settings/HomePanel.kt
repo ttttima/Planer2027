@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.track.Access
 import com.tima.planer2027.track.Home
 import com.tima.planer2027.track.HomeReminder
@@ -44,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /** Where home is, and the apps to ask about there. */
 @Composable
-internal fun HomePanel(settings: Settings, gate: AccessGate) = SettingsGroup("Home reminder", Sprite.CASTLE) {
+internal fun HomePanel(settings: Settings, gate: AccessGate) = SettingsGroup(tr("Home reminder", "Przypomnienie w domu"), Sprite.CASTLE) {
     val app = LocalContext.current.planer
     val scope = rememberCoroutineScope()
     var looking by remember { mutableStateOf(false) }
@@ -58,36 +59,45 @@ internal fun HomePanel(settings: Settings, gate: AccessGate) = SettingsGroup("Ho
         scope.launch {
             val here = try { withContext(Dispatchers.Default) { HomeReminder.locate(app, goodEnough = 30f) } } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             looking = false
-            outcome = if (here == null) false to "Could not find this place. Check that location is switched on, go near a window and try again."
+            outcome = if (here == null) false to tr(
+                "Could not find this place. Check that location is switched on, go near a window and try again.",
+                "Nie udało się ustalić tego miejsca. Sprawdź, czy lokalizacja jest włączona, podejdź do okna i spróbuj ponownie.",
+            )
             else {
                 // The first time this is what the button is for; later the switch keeps its position.
                 change { it.copy(home = Home(here.latitude, here.longitude), homeReminder = it.homeReminder || it.home == null) }
-                true to "Home is set to where you are now, to within about ${here.accuracy.toInt().coerceAtLeast(1)} m."
+                true to tr(
+                    "Home is set to where you are now, to within about ${here.accuracy.toInt().coerceAtLeast(1)} m.",
+                    "Dom jest ustawiony tu, gdzie teraz jesteś, z dokładnością do około ${here.accuracy.toInt().coerceAtLeast(1)} m.",
+                )
             }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        GroupNote("At home, asks if you really want the app you opened, and again every 10 minutes while you keep watching.")
+        GroupNote(tr(
+            "At home, asks if you really want the app you opened, and again every 10 minutes while you keep watching.",
+            "W domu pyta, czy na pewno chcesz korzystać z otwartej aplikacji, i ponawia pytanie co 10 minut, dopóki z niej korzystasz.",
+        ))
         PixelSwitchRow(
-            "Ask me at home",
+            tr("Ask me at home", "Pytaj mnie w domu"),
             when {
-                settings.home == null -> "Set your home first"
-                !settings.homeReminder -> "Off"
-                needed.isNotEmpty() -> "On, but waiting for access"
-                else -> "On"
+                settings.home == null -> tr("Set your home first", "Najpierw ustaw dom")
+                !settings.homeReminder -> tr("Off", "Wyłączone")
+                needed.isNotEmpty() -> tr("On, but waiting for access", "Włączone, ale czeka na dostęp")
+                else -> tr("On", "Włączone")
             },
             settings.homeReminder && settings.home != null,
             { on -> change { it.copy(homeReminder = on) } }, enabled = settings.home != null,
         )
         PixelButton(
-            if (looking) "Looking for this place..." else if (settings.home == null) "Set home to where I am now" else "Move home to where I am now",
+            if (looking) tr("Looking for this place...", "Szukam tego miejsca...") else if (settings.home == null) tr("Set home to where I am now", "Ustaw dom tu, gdzie jestem") else tr("Move home to where I am now", "Przenieś dom tu, gdzie jestem"),
             ::setHome, Modifier.fillMaxWidth(), if (settings.home == null) ButtonKind.PRIMARY else ButtonKind.SECONDARY, enabled = !looking && gate.status != null,
         )
-        if (settings.home != null) PixelButton("Forget my home", { outcome = null; change { it.copy(home = null, homeReminder = false) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !looking)
+        if (settings.home != null) PixelButton(tr("Forget my home", "Usuń zapisany dom"), { outcome = null; change { it.copy(home = null, homeReminder = false) } }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, enabled = !looking)
         outcome?.let { (ok, text) -> StatusText(text, if (ok) Pixel.Text else Pixel.Pink) }
-        PixelButton("Apps: ${appsText(app, settings.homeApps)}", { choosing = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+        PixelButton(tr("Apps: ${appsText(app, settings.homeApps)}", "Aplikacje: ${appsText(app, settings.homeApps)}"), { choosing = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         if (settings.homeReminder) needed.forEach { Divider(); AccessRow(gate, it) }
-        GroupNote("Your home stays on this phone. It is not in backup files.")
+        GroupNote(tr("Your home stays on this phone. It is not in backup files.", "Twój dom zostaje na tym telefonie. Nie ma go w plikach kopii zapasowej."))
     }
     if (choosing) AppsDialog(settings.homeApps, { choosing = false }) { chosen -> change { it.copy(homeApps = chosen) } }
 }
@@ -98,14 +108,14 @@ private fun AppsDialog(chosen: Set<String>, onDismiss: () -> Unit, onChange: (Se
     val apps by produceState<List<Pair<String, String>>?>(null) { value = withContext(Dispatchers.IO) { installedApps(context) } }
     // Those chosen at the start come first and do not jump while the list is open.
     val first = remember { chosen }
-    PixelDialog("Ask about", onDismiss) {
+    PixelDialog(tr("Ask about", "Pytaj o"), onDismiss) {
         LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.55f).dp)) {
             items(apps.orEmpty().sortedByDescending { it.first in first }, key = { it.first }) { (pkg, name) ->
                 PixelCheckRow(name, pkg in chosen, { on -> onChange(if (on) chosen + pkg else chosen - pkg) })
             }
         }
         Spacer(Modifier.height(16.dp))
-        PixelButton("Done", onDismiss, Modifier.fillMaxWidth())
+        PixelButton(tr("Done", "Gotowe"), onDismiss, Modifier.fillMaxWidth())
     }
 }
 
@@ -120,5 +130,5 @@ private fun installedApps(context: Context): List<Pair<String, String>> {
 private fun appsText(context: Context, chosen: Set<String>): String {
     val names = chosen.filter { it !in TIKTOK }.mapNotNull { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(it, 0)).toString() } }.getOrNull() }.sorted()
     val all = (if (chosen.any { it in TIKTOK }) listOf("TikTok") else emptyList()) + names
-    return when { all.isEmpty() -> "none"; all.size <= 2 -> all.joinToString(", "); else -> "${all.take(2).joinToString(", ")} and ${all.size - 2} more" }
+    return when { all.isEmpty() -> tr("none", "brak"); all.size <= 2 -> all.joinToString(", "); else -> all.take(2).joinToString(", ") + tr(" and ${all.size - 2} more", " i jeszcze ${all.size - 2}") }
 }

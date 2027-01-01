@@ -3,6 +3,7 @@ package com.tima.planer2027
 import android.app.Application
 import android.content.Context
 import com.tima.planer2027.data.Repository
+import com.tima.planer2027.data.Settings
 import com.tima.planer2027.data.SettingsStore
 import com.tima.planer2027.notify.DayResults
 import com.tima.planer2027.notify.WakeAlarm
@@ -26,8 +27,9 @@ class PlanerApp : Application() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
-        Pixel.look = settings.settings.value.look
-        scope.launch { settings.settings.collect { Pixel.look = it.look } }
+        fun apply(s: Settings) { Pixel.look = s.look; Words.lang = s.lang }
+        apply(settings.settings.value)
+        scope.launch { settings.settings.collect(::apply) }
         DayResults.schedule(this)
         WakeAlarm.restore(this)
         Trackers.start(this)

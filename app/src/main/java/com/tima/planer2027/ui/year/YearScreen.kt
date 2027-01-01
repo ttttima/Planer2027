@@ -60,8 +60,10 @@ import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
+import com.tima.planer2027.ui.capital
 import com.tima.planer2027.ui.monthName
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
@@ -97,8 +99,11 @@ fun YearScreen(nav: Nav) {
         item("cover") { YearCover(today) }
         item("summary") { YearSummary(view, nav) }
         item("pixels") { YearInPixels(view, today, nav) }
-        item("goals") { GoalsPanel("Year goals", 0, data.goals[0], "No goals yet. What should 2027 be remembered for?", CardSide) }
-        item("gallery") { SectionHeader("The twelve months", CardSide.padding(top = 12.dp), icon = Sprite.CALENDAR) }
+        item("goals") {
+            val none = tr("No goals yet. What should 2027 be remembered for?", "Nie ma jeszcze celów. Z czego zapamiętasz rok 2027?")
+            GoalsPanel(tr("Year goals", "Cele roku"), 0, data.goals[0], none, CardSide)
+        }
+        item("gallery") { SectionHeader(tr("The twelve months", "Dwanaście miesięcy"), CardSide.padding(top = 12.dp), icon = Sprite.CALENDAR) }
         items(view.months.chunked(columns), key = { it.first().month }) { row ->
             Row(CardSide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { MonthCardView(it, data.goals[it.month], YearMonth.from(today) == YearMonth.of(PLAN_YEAR, it.month), Modifier.weight(1f)) { nav.open(Dest.Month(it.month)) } }
@@ -134,18 +139,22 @@ private fun YearSummary(view: YearOverview, nav: Nav) {
     PixelPanel(CardSide.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Figure(
-                Sprite.SHIELD, "Average score", view.average?.toString() ?: "--", view.average?.let { Scoring.rank(it).second },
-                counted(view.scores.size, "day") + " scored", Modifier.weight(1f),
+                Sprite.SHIELD, tr("Average score", "Średni wynik"), view.average?.toString() ?: "--", view.average?.let { Scoring.rank(it).second },
+                scoredText(view.scores.size), Modifier.weight(1f),
             )
             Figure(
-                Sprite.CROWN, "Best day", view.best?.second?.toString() ?: "--", view.best?.let { shortDate(it.first) } ?: "No scored day yet", null,
+                Sprite.CROWN, tr("Best day", "Najlepszy dzień"), view.best?.second?.toString() ?: "--",
+                view.best?.let { shortDate(it.first).capital() } ?: tr("No scored day yet", "Brak dni z wynikiem"), null,
                 Modifier.weight(1f), if (view.best == null) Pixel.Text else Pixel.Pink, view.best?.let { { nav.open(Dest.Day(it.first)) } },
             )
         }
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Figure(Sprite.FLAME, "Current streak", counted(view.streaks.current, "day"), "Days in a row with $STREAK_SCORE or more", null, Modifier.weight(1f))
-            Figure(Sprite.STAR, "Longest streak", counted(view.streaks.longest, "day"), null, null, Modifier.weight(1f))
+            Figure(
+                Sprite.FLAME, tr("Current streak", "Obecna seria"), daysText(view.streaks.current),
+                tr("Days in a row with $STREAK_SCORE or more", "Dni z rzędu z wynikiem od $STREAK_SCORE"), null, Modifier.weight(1f),
+            )
+            Figure(Sprite.STAR, tr("Longest streak", "Najdłuższa seria"), daysText(view.streaks.longest), null, null, Modifier.weight(1f))
         }
     }
 }
@@ -173,35 +182,35 @@ private fun YearInPixels(view: YearOverview, today: LocalDate, nav: Nav) {
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
     val selected = picked?.let(LocalDate::ofEpochDay) ?: today.takeIf { it.year == PLAN_YEAR }
     PixelPanel(CardSide.fillMaxWidth()) {
-        SectionHeader("Year in pixels", icon = Sprite.GEM)
+        SectionHeader(tr("Year in pixels", "Rok w pikselach"), icon = Sprite.GEM)
         Spacer(Modifier.height(8.dp))
         Heatmap(view, today, selected, { picked = it.toEpochDay() }, { nav.open(Dest.Month(it)) })
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected == null) Text("Tap a pixel to see its day.", color = Pixel.TextSoft)
+            if (selected == null) Text(tr("Tap a pixel to see its day.", "Dotknij piksela, aby zobaczyć dzień."), color = Pixel.TextSoft)
             else {
                 val score = view.scores[selected]
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                    Text(shortDate(selected), style = MaterialTheme.typography.titleSmall)
+                    Text(shortDate(selected).capital(), style = MaterialTheme.typography.titleSmall)
                     Text(
                         when {
                             score != null -> "$score  ${Scoring.rank(score).second}"
-                            selected > today -> "Still to come"
-                            selected == today -> "No score yet"
-                            else -> "No score"
+                            selected > today -> tr("Still to come", "Jeszcze przed Tobą")
+                            selected == today -> tr("No score yet", "Jeszcze bez wyniku")
+                            else -> tr("No score", "Brak wyniku")
                         },
                         color = Pixel.TextSoft,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                PixelButton("Open day", { nav.open(Dest.Day(selected)) }, kind = ButtonKind.SECONDARY)
+                PixelButton(tr("Open day", "Otwórz dzień"), { nav.open(Dest.Day(selected)) }, kind = ButtonKind.SECONDARY)
             }
         }
         Spacer(Modifier.height(12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Swatch(Pixel.Background, "to come")
-            Swatch(Pixel.score(null), "no score")
-            Swatch(Pixel.score(0), "under 30")
+            Swatch(Pixel.Background, tr("to come", "przyszłe"))
+            Swatch(Pixel.score(null), tr("no score", "bez wyniku"))
+            Swatch(Pixel.score(0), tr("under 30", "poniżej 30"))
             listOf(30, 50, 65, 80, 95).forEach { Swatch(Pixel.score(it), "$it+") }
         }
     }
@@ -242,8 +251,8 @@ private fun Heatmap(view: YearOverview, today: LocalDate, selected: LocalDate?, 
                 Modifier.offset { IntOffset(grid.left(m.month), grid.top(m.month)) }
                     .size(with(density) { grid.monthWidth.toDp() }, with(density) { grid.monthHeight(m.month).toDp() })
                     .semantics {
-                        contentDescription = "${monthName(m.month)}: " + (m.average?.let { "average score $it, ${counted(m.scored, "day")} scored" } ?: "no scores")
-                        onClick("Open ${monthName(m.month)}") { onOpenMonth(m.month); true }
+                        contentDescription = "${monthName(m.month)}: " + (m.average?.let { tr("average score $it, ", "średni wynik $it, ") + scoredText(m.scored) } ?: tr("no scores", "brak wyników"))
+                        onClick(tr("Open ${monthName(m.month)}", "Otwórz: ${monthName(m.month)}")) { onOpenMonth(m.month); true }
                     },
             ) {
                 Text(monthName(m.month).take(3), Modifier.clearAndSetSemantics { }, style = name, color = if (now) Pixel.Text else Pixel.TextSoft, maxLines = 1, softWrap = false)
@@ -260,11 +269,11 @@ private fun MonthCardView(card: MonthCard, goals: List<Goal>, current: Boolean, 
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(monthName(card.month), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (current) Text("Now", style = MaterialTheme.typography.labelSmall, color = Pixel.Pink, maxLines = 1)
+            if (current) Text(tr("Now", "Teraz"), style = MaterialTheme.typography.labelSmall, color = Pixel.Pink, maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Average", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, maxLines = 1)
+            Text(tr("Average", "Średnia"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft, maxLines = 1)
             Text(
                 card.average?.toString() ?: "--", Modifier.background(Pixel.score(card.average), Round.Small).padding(horizontal = 8.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelLarge, color = Pixel.onScore(card.average), maxLines = 1,
@@ -272,8 +281,8 @@ private fun MonthCardView(card: MonthCard, goals: List<Goal>, current: Boolean, 
         }
         Spacer(Modifier.height(6.dp))
         listOf(
-            "${counted(card.scored, "day")} scored",
-            if (goals.isEmpty()) "No goals" else "${goals.count { it.done }}/${goals.size} goals done",
+            scoredText(card.scored),
+            if (goals.isEmpty()) tr("No goals", "Brak celów") else goals.count { it.done }.let { tr("$it/${goals.size} goals done", "Cele: $it/${goals.size}") },
         ).forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

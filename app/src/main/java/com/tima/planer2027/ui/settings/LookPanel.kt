@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.pixel.Look
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelScene
@@ -26,7 +27,7 @@ import com.tima.planer2027.ui.pixel.Sprite
 
 /** The looks side by side, each shown by its own landscape. */
 @Composable
-internal fun LookPanel(current: Look, onPick: (Look) -> Unit) = SettingsGroup("Theme", Sprite.GEM) {
+internal fun LookPanel(current: Look, onPick: (Look) -> Unit) = SettingsGroup(tr("Theme", "Motyw"), Sprite.GEM) {
     Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(12.dp)) {
         Look.entries.forEach { look ->
             val on = look == current

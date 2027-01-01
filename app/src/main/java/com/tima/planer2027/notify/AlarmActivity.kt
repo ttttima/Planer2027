@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.clockText
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
@@ -58,7 +59,7 @@ class AlarmActivity : ComponentActivity() {
                             Text(clockText(this@AlarmActivity, now), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 64.sp, lineHeight = 72.sp))
                             Text(alarmOver(), style = MaterialTheme.typography.titleMedium)
                         }
-                        PixelButton("Stop", { WakeAlarm.stop(this@AlarmActivity) }, Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(min = 72.dp))
+                        PixelButton(tr("Stop", "Zatrzymaj"), { WakeAlarm.stop(this@AlarmActivity) }, Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(min = 72.dp))
                     }
                 }
             }

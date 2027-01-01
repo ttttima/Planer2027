@@ -9,10 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import androidx.annotation.StringRes
 import androidx.core.content.IntentCompat
 import com.tima.planer2027.BuildConfig
-import com.tima.planer2027.R
+import com.tima.planer2027.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +41,7 @@ sealed interface UpdateState {
     /** The user must allow this app to install apps (Android setting), then it carries on. */
     data class NeedsInstallPermission(val release: ReleaseInfo) : UpdateState
     /** [message] may take [detail] as its %1$s. */
-    data class Failed(@StringRes val message: Int, val detail: String = "", val release: ReleaseInfo? = null) : UpdateState
+    data class Failed(val message: UpdateText, val detail: String = "", val release: ReleaseInfo? = null) : UpdateState
 }
 
 /** True when there is something to act on, not just the outcome of a check. */
@@ -101,7 +100,7 @@ class Updater private constructor(private val context: Context) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "check failed", e)
-                UpdateState.Failed(R.string.update_check_failed)
+                UpdateState.Failed(UpdateText.CHECK_FAILED)
             }
         }
     }
@@ -125,7 +124,7 @@ class Updater private constructor(private val context: Context) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "update failed", e)
-                _state.value = UpdateState.Failed(R.string.update_failed, e.message ?: e.javaClass.simpleName, release)
+                _state.value = UpdateState.Failed(UpdateText.FAILED, e.message ?: e.javaClass.simpleName, release)
             }
         }
     }
@@ -153,7 +152,7 @@ class Updater private constructor(private val context: Context) {
         } catch (e: Exception) {
             Log.w(TAG, "confirmation failed", e)
             val release = (state.value as? UpdateState.Installing)?.release
-            _state.value = UpdateState.Failed(R.string.update_install_failed, e.message ?: e.javaClass.simpleName, release)
+            _state.value = UpdateState.Failed(UpdateText.INSTALL_FAILED, e.message ?: e.javaClass.simpleName, release)
         }
     }
 
@@ -170,8 +169,8 @@ class Updater private constructor(private val context: Context) {
             PackageInstaller.STATUS_SUCCESS -> return // the process is replaced by the new version
             PackageInstaller.STATUS_FAILURE_ABORTED -> release?.let { UpdateState.Available(it) } ?: UpdateState.Idle
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                UpdateState.Failed(R.string.update_signature_conflict, release = release)
-            else -> UpdateState.Failed(R.string.update_install_failed, message ?: "status $status", release)
+                UpdateState.Failed(UpdateText.SIGNATURE_CONFLICT, release = release)
+            else -> UpdateState.Failed(UpdateText.INSTALL_FAILED, message ?: "status $status", release)
         }
     }
 
@@ -201,13 +200,13 @@ class Updater private constructor(private val context: Context) {
                             _state.value = UpdateState.Downloading(release, total?.let { done.toFloat() / it })
                         }
                     }
-                    if (total != null && done != total) throw IOException("Download incomplete ($done of $total bytes)")
+                    if (total != null && done != total) throw IOException(tr("Download incomplete ($done of $total bytes)", "Niepełne pobieranie ($done z $total bajtów)"))
                 }
             }
         } finally {
             conn.disconnect()
         }
-        if (!part.renameTo(target)) throw IOException("Could not save the download")
+        if (!part.renameTo(target)) throw IOException(tr("Could not save the download", "Nie udało się zapisać pobranego pliku"))
         return target
     }
 

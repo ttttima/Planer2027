@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.tima.planer2027.Words
 import com.tima.planer2027.ui.pixel.Lavender
 import com.tima.planer2027.ui.pixel.Pixel
 import kotlin.math.floor
@@ -38,14 +39,14 @@ fun PixelChart(period: Period, series: Series, color: Color, selected: Int?, onS
     val style = MaterialTheme.typography.labelSmall.copy(color = Pixel.TextSoft)
     val density = LocalDensity.current
     val lines = series.axis.lines
-    val yLabels = remember(series, style, density) { lines.map { measurer.measure(kind.axisText(it), style, softWrap = false) } }
-    val xLabels = remember(series, style, density) { points.map { measurer.measure(pointLabel(period, it), style, softWrap = false) } }
+    val yLabels = remember(series, Words.lang, style, density) { lines.map { measurer.measure(kind.axisText(it), style, softWrap = false) } }
+    val xLabels = remember(series, Words.lang, style, density) { points.map { measurer.measure(pointLabel(period, it), style, softWrap = false) } }
     val u = with(density) { Pixel.Unit.roundToPx().coerceAtLeast(1).toFloat() }
     val left = yLabels.maxOf { it.size.width } + 4 * u
     val lineHeight = yLabels.maxOf { it.size.height }.toFloat()
     val chartHeight = with(density) { 136.dp + (lineHeight * 1.5f + 4 * u).toDp() }
     val select by rememberUpdatedState(onSelect)
-    val description = remember(series, period) { chartDescription(period, series) }
+    val description = remember(series, period, Words.lang) { chartDescription(period, series) }
 
     fun indexAt(x: Float, width: Int) = ((x - left) / ((width - left) / points.size)).toInt().coerceIn(points.indices)
 

@@ -1,5 +1,6 @@
 package com.tima.planer2027.ui.stats
 
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.AppUsage
 import com.tima.planer2027.data.DayData
 import com.tima.planer2027.data.Goals
@@ -8,10 +9,15 @@ import com.tima.planer2027.data.PLAN_YEAR
 import com.tima.planer2027.data.ScorePart
 import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.forms
+import com.tima.planer2027.tr
+import com.tima.planer2027.ui.capital
+import com.tima.planer2027.ui.comma
 import com.tima.planer2027.ui.litresText
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.monthName
 import com.tima.planer2027.ui.numberText
+import com.tima.planer2027.ui.plain
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -23,7 +29,12 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-enum class Period(val label: String) { WEEK("Week"), MONTH("Month"), YEAR("Year") }
+/** All three are masculine in Polish, so "poprzedni" and the like fit each of them. */
+enum class Period(private val en: String, private val pl: String) {
+    WEEK("Week", "Tydzień"), MONTH("Month", "Miesiąc"), YEAR("Year", "Rok");
+
+    val label get() = tr(en, pl)
+}
 
 data class DateRange(val from: LocalDate, val to: LocalDate) {
     operator fun contains(d: LocalDate) = d in from..to
@@ -56,7 +67,7 @@ fun rangeTitle(period: Period, r: DateRange): String = when (period) {
     Period.YEAR -> "${r.from.year}"
 }
 
-private fun LocalDate.pattern(p: String) = format(DateTimeFormatter.ofPattern(p, Locale.ENGLISH))
+private fun LocalDate.pattern(p: String) = format(DateTimeFormatter.ofPattern(p, Words.locale)).plain()
 
 /** The year insights are drawn from: the planner's own year if the range touches it. */
 fun insightYear(range: DateRange): Int = if (PLAN_YEAR in range.from.year..range.to.year) PLAN_YEAR else range.from.year
@@ -71,15 +82,17 @@ fun neededDays(period: Period, range: DateRange, today: LocalDate): DateRange {
 }
 
 /** What a chart shows. [atMost]: lower is better. */
-enum class StatKind(val title: String, val atMost: Boolean = false, val hasTotal: Boolean = true) {
-    SCORE("Score", hasTotal = false),
-    SCREEN("Screen time", atMost = true),
-    OUTDOOR("Outdoors"),
-    WATER("Water"),
-    WORKOUT("Workout"),
-    STEPS("Steps"),
-    SLEEP("Sleep"),
-    MOOD("Mood", hasTotal = false);
+enum class StatKind(private val en: String, private val pl: String, val atMost: Boolean = false, val hasTotal: Boolean = true) {
+    SCORE("Score", "Wynik", hasTotal = false),
+    SCREEN("Screen time", "Czas ekranu", atMost = true),
+    OUTDOOR("Outdoors", "Na dworze"),
+    WATER("Water", "Woda"),
+    WORKOUT("Workout", "Trening"),
+    STEPS("Steps", "Kroki"),
+    SLEEP("Sleep", "Sen"),
+    MOOD("Mood", "Nastrój", hasTotal = false);
+
+    val title get() = tr(en, pl)
 
     /** null for mood, which has no goal. */
     fun goal(g: Goals): Int? = when (this) {
@@ -100,7 +113,7 @@ enum class StatKind(val title: String, val atMost: Boolean = false, val hasTotal
         SCREEN, OUTDOOR, WORKOUT, SLEEP -> minutesText(v.roundToInt())
         WATER -> litresText(v.roundToInt())
         STEPS -> numberText(v.roundToInt())
-        MOOD -> if (v % 1.0 == 0.0) moodName(v.toInt()) else String.format(Locale.US, "%.1f of 5", v)
+        MOOD -> if (v % 1.0 == 0.0) moodName(v.toInt()) else outOfFive(v)
     }
 
     fun axisText(v: Int): String = when (this) {
@@ -108,15 +121,18 @@ enum class StatKind(val title: String, val atMost: Boolean = false, val hasTotal
         SCREEN, OUTDOOR, WORKOUT, SLEEP -> if (v < 60) "${v}m" else "${decimal(v / 60.0)}h"
         WATER -> litresText(v)
         STEPS -> if (v < 1000) "$v" else "${decimal(v / 1000.0)}k"
-        MOOD -> if (v == 0) "" else moodName(v)
+        MOOD -> when (v) { 0 -> ""; 3 -> tr("Okay", "OK"); else -> moodName(v) }
     }
 
     companion object { const val GREAT = 80 }
 }
 
-private fun decimal(v: Double) = String.format(Locale.US, "%.1f", v).removeSuffix(".0")
+private fun decimal(v: Double) = String.format(Locale.US, "%.1f", v).removeSuffix(".0").comma()
+private fun outOfFive(v: Double) = String.format(Locale.US, "%.1f", v).comma() + tr(" of 5", " na 5")
 
-fun moodName(v: Int) = when (v) { 1 -> "Awful"; 2 -> "Bad"; 3 -> "Okay"; 4 -> "Good"; else -> "Great" }
+fun moodName(v: Int) = when (v) {
+    1 -> tr("Awful", "Fatalnie"); 2 -> tr("Bad", "Źle"); 3 -> tr("Okay", "W porządku"); 4 -> tr("Good", "Dobrze"); else -> tr("Great", "Świetnie")
+}
 
 data class Axis(val top: Int, val step: Int) { val lines: List<Int> get() = (0..top step step).toList() }
 
@@ -231,17 +247,33 @@ data class Change(val text: String, val better: Boolean?)
 
 fun changeOf(kind: StatKind, s: Summary, period: Period): Change? {
     val old = s.previousAverage ?: return null
-    val than = "the ${period.label.lowercase()} before"
-    val from = "(${kind.text(old)} over ${daysText(s.previousDays)})"
+    val name = period.label.lowercase()
+    val than = tr("the $name before", "$name wcześniej")
+    val from = tr("(${kind.text(old)} over ${daysText(s.previousDays)})", "(${kind.text(old)} ${fromDays(s.previousDays)})")
     // Compared as shown, so the text never says "up" between two equal numbers.
-    if (kind.text(old) == kind.text(s.average)) return Change("Same average as $than $from", null)
+    if (kind.text(old) == kind.text(s.average)) return Change(tr("Same average as $than $from", "Średnia taka sama jak $than $from"), null)
     val diff = s.average - old
-    val size = if (kind == StatKind.MOOD) String.format(Locale.US, "%.1f", abs(diff)).let { if (it == "0.0") "under 0.1" else it } else kind.text(abs(diff))
-    val unit = if (kind == StatKind.SCORE) if (size == "1") " point" else " points" else ""
-    return Change("${if (diff > 0) "Up" else "Down"} $size$unit on $than $from", (diff < 0) == kind.atMost)
+    val up = diff > 0
+    val tenths = String.format(Locale.US, "%.1f", abs(diff))
+    val text = if (Words.polish) {
+        val points = abs(diff).roundToInt()
+        when (kind) {
+            StatKind.MOOD -> "${if (tenths == "0.0") "Odrobinę" else "O ${tenths.comma()}"} ${if (up) "lepiej" else "gorzej"}"
+            StatKind.SCORE -> "O $points ${forms(points, "punkt", "punkty", "punktów")} ${if (up) "więcej" else "mniej"}"
+            else -> "O ${kind.text(abs(diff))} ${if (up) "więcej" else "mniej"}"
+        } + " niż $than $from"
+    } else {
+        val size = if (kind == StatKind.MOOD) if (tenths == "0.0") "under 0.1" else tenths else kind.text(abs(diff))
+        val unit = if (kind == StatKind.SCORE) if (size == "1") " point" else " points" else ""
+        "${if (up) "Up" else "Down"} $size$unit on $than $from"
+    }
+    return Change(text, (diff < 0) == kind.atMost)
 }
 
-fun daysText(n: Int) = if (n == 1) "1 day" else "$n days"
+fun daysText(n: Int) = tr(if (n == 1) "1 day" else "$n days", "$n ${forms(n, "dzień", "dni", "dni")}")
+/** What an average is made of, only for Polish sentences: "z 1 dnia", "z 6 dni". */
+private fun fromDays(n: Int) = if (n == 1) "z 1 dnia" else "z $n dni"
+fun averageOver(n: Int) = tr("Average over ${daysText(n)}", "Średnia ${fromDays(n)}")
 
 fun topApps(days: List<DayData>, limit: Int = 8): List<AppTotal> =
     days.sortedBy { it.date }.flatMap { d -> d.apps.filter { it.minutes > 0 } }.groupBy(AppUsage::packageName)
@@ -255,20 +287,29 @@ const val MIN_GROUP = 5
 fun insights(days: List<DayFacts>, goals: Goals): List<Insight> = buildList {
     // Nothing entered means no workout, as in the score.
     compare(days, { (it.day[Metric.WORKOUT_MIN] ?: 0) > 0 }, { it.withoutWorkout })?.let { (yes, no) ->
-        add(Insight(Topic.WORKOUT, "On ${yes.size} workout days your score averaged ${yes.mean()}, on ${no.size} other days ${no.mean()}. The workout's own points are left out."))
+        add(Insight(Topic.WORKOUT, tr(
+            "On ${yes.size} workout days your score averaged ${yes.mean()}, on ${no.size} other days ${no.mean()}. The workout's own points are left out.",
+            "Średni wynik w dni z treningiem (${yes.size}): ${yes.mean()}, w pozostałe dni (${no.size}): ${no.mean()}. Punkty za sam trening są pominięte.",
+        )))
     }
     bestWeekday(days)?.let { add(Insight(Topic.WEEKDAY, it)) }
     val rested: (DayFacts) -> Boolean? = { f -> f.day[Metric.SLEEP_MIN]?.let { it >= goals.sleepMin } }
     compare(days, rested, { it.withoutSleep })?.let { (yes, no) ->
-        add(Insight(Topic.SLEEP, "After ${yes.size} nights that met your sleep goal your score averaged ${yes.mean()}, after ${no.size} shorter nights ${no.mean()}. Points for sleep are left out."))
+        add(Insight(Topic.SLEEP, tr(
+            "After ${yes.size} nights that met your sleep goal your score averaged ${yes.mean()}, after ${no.size} shorter nights ${no.mean()}. Points for sleep are left out.",
+            "Średni wynik po nocach z osiągniętym celem snu (${yes.size}): ${yes.mean()}, po krótszych nocach (${no.size}): ${no.mean()}. Punkty za sen są pominięte.",
+        )))
     }
     compare(days, { f -> f.day[Metric.OUTDOOR_MIN]?.let { it >= goals.outdoorMin } }, { it.value(StatKind.MOOD)?.toInt() })?.let { (yes, no) ->
-        add(Insight(Topic.OUTDOOR, "On ${yes.size} days that met your outdoor goal your mood averaged ${yes.mood()}, on ${no.size} other days ${no.mood()}."))
+        add(Insight(Topic.OUTDOOR, tr(
+            "On ${yes.size} days that met your outdoor goal your mood averaged ${yes.mood()}, on ${no.size} other days ${no.mood()}.",
+            "Średni nastrój w dni z osiągniętym celem na dworze (${yes.size}): ${yes.mood()}, w pozostałe dni (${no.size}): ${no.mood()}.",
+        )))
     }
 }
 
 private fun List<Int>.mean() = average().roundToInt()
-private fun List<Int>.mood() = String.format(Locale.US, "%.1f of 5", average())
+private fun List<Int>.mood() = outOfFive(average())
 
 /** Splits by [test] (null: unknown, left out) or returns null if a side is too small. */
 private fun compare(days: List<DayFacts>, test: (DayFacts) -> Boolean?, measure: (DayFacts) -> Int?): Pair<List<Int>, List<Int>>? {
@@ -284,12 +325,16 @@ private fun bestWeekday(days: List<DayFacts>): String? {
     val (best, high) = groups.maxBy { it.value.average() }
     val (worst, low) = groups.minBy { it.value.average() }
     if (high.mean() == low.mean()) return null
-    return "${name(best)} is your best weekday: average score ${high.mean()} over ${high.size} days. ${name(worst)} is the lowest: ${low.mean()} over ${low.size} days."
+    return tr(
+        "${name(best)} is your best weekday: average score ${high.mean()} over ${high.size} days. ${name(worst)} is the lowest: ${low.mean()} over ${low.size} days.",
+        "Twój najlepszy dzień tygodnia to ${name(best)}: średni wynik ${high.mean()} ${fromDays(high.size)}. Najsłabszy to ${name(worst)}: ${low.mean()} ${fromDays(low.size)}.",
+    )
 }
-private fun name(d: DayOfWeek) = d.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+private fun name(d: DayOfWeek) = d.getDisplayName(TextStyle.FULL_STANDALONE, Words.locale)
 
 fun pointLabel(period: Period, p: Point): String = when (period) {
-    Period.WEEK -> p.from.pattern("EEE")
+    // The Polish "niedz." is too wide for seven columns.
+    Period.WEEK -> if (Words.polish) listOf("pn", "wt", "śr", "cz", "pt", "sb", "nd")[p.from.dayOfWeek.ordinal] else p.from.pattern("EEE")
     Period.MONTH -> "${p.from.dayOfMonth}"
     Period.YEAR -> p.from.pattern("MMM")
 }
@@ -298,20 +343,27 @@ fun pointLabel(period: Period, p: Point): String = when (period) {
 fun labelStep(labelWidth: Float, slot: Float): Int = listOf(1, 2, 3, 5, 7, 10).firstOrNull { it * slot >= labelWidth } ?: 15
 
 fun pointName(period: Period, p: Point): String =
-    if (period == Period.YEAR) "${monthName(p.from.monthValue)} ${p.from.year}" else p.from.pattern(if (p.from.year == PLAN_YEAR) "EEE d MMM" else "EEE d MMM yyyy")
+    if (period == Period.YEAR) "${monthName(p.from.monthValue)} ${p.from.year}" else p.from.pattern(if (p.from.year == PLAN_YEAR) "EEE d MMM" else "EEE d MMM yyyy").capital()
 
 fun pointValue(period: Period, kind: StatKind, p: Point): String = when {
-    p.value == null -> "No data"
-    period == Period.YEAR -> "${kind.text(p.value)} average over ${daysText(p.days)}"
-    p.running -> "${kind.text(p.value)} so far"
+    p.value == null -> tr("No data", "Brak danych")
+    period == Period.YEAR -> tr("${kind.text(p.value)} average over ${daysText(p.days)}", "średnio ${kind.text(p.value)} (${fromDays(p.days)})")
+    p.running -> tr("${kind.text(p.value)} so far", "${kind.text(p.value)} do tej pory")
     else -> kind.text(p.value)
 }
 
 /** The chart in words, for screen readers. */
 fun chartDescription(period: Period, s: Series): String {
     val known = s.points.filter { it.value != null }
-    if (known.isEmpty()) return "${s.kind.title} chart, no data"
-    val goal = s.goal?.let { " Goal ${if (s.kind.atMost) "at most" else "at least"} ${s.kind.text(it.toDouble())}." }.orEmpty()
-    return "${s.kind.title} chart, ${known.size} of ${s.points.size} ${if (period == Period.YEAR) "months" else "days"} with data.$goal " +
+    if (known.isEmpty()) return tr("${s.kind.title} chart, no data", "Wykres: ${s.kind.title}, brak danych")
+    val goal = s.goal?.let {
+        val value = s.kind.text(it.toDouble())
+        if (s.kind.atMost) tr(" Goal at most $value.", " Cel: najwyżej $value.") else tr(" Goal at least $value.", " Cel: co najmniej $value.")
+    }.orEmpty()
+    val year = period == Period.YEAR
+    return tr(
+        "${s.kind.title} chart, ${known.size} of ${s.points.size} ${if (year) "months" else "days"} with data.$goal ",
+        "Wykres: ${s.kind.title}, dane z ${known.size} na ${s.points.size} ${if (year) "miesięcy" else "dni"}.$goal ",
+    ) +
         known.joinToString(". ") { "${pointName(period, it)}: ${pointValue(period, s.kind, it)}" }
 }

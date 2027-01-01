@@ -24,6 +24,7 @@ import com.tima.planer2027.data.ScorePart
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.track.Trackers
 import com.tima.planer2027.track.Trail
 import com.tima.planer2027.ui.Dest
@@ -127,8 +128,8 @@ object DayResults {
 
     /** The system shows a spinner on a reply until the notification is posted again. */
     internal fun replyFailed(context: Context, date: LocalDate, text: String) {
-        val n = builder(context, date).setContentTitle("Not saved, please try again").setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).addAction(replyAction(context, date, "Try again")).build()
+        val n = builder(context, date).setContentTitle(tr("Not saved, please try again", "Nie zapisano, spróbuj ponownie")).setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).addAction(replyAction(context, date, tr("Try again", "Ponów"))).build()
         context.getSystemService(NotificationManager::class.java).notify(date.toString(), ID, n)
     }
 
@@ -143,13 +144,13 @@ object DayResults {
             .setContentTitle(text.title).setContentText(text.line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.full))
             .setLargeIcon(picture(Sprite.TREE))
-            .addAction(replyAction(context, date, if (learned) "Add more" else "What did you learn?"))
+            .addAction(replyAction(context, date, if (learned) tr("Add more", "Dodaj więcej") else tr("What did you learn?", "Co nowego wiesz?")))
         fun wanted(p: ScorePart) = (s.weights[p] ?: p.defaultWeight) > 0
         if (waterMissing(day, s) && wanted(ScorePart.WATER)) {
-            b.addAction(0, "+${s.cupMl} ml water", actionIntent(context, DayResultsReceiver.WATER, date, 2))
+            b.addAction(0, tr("+${s.cupMl} ml water", "+${s.cupMl} ml wody"), actionIntent(context, DayResultsReceiver.WATER, date, 2))
         }
         if (workoutMissing(day, s) && wanted(ScorePart.WORKOUT)) {
-            b.addAction(0, "Workout done", actionIntent(context, DayResultsReceiver.WORKOUT, date, 3))
+            b.addAction(0, tr("Workout done", "Trening zrobiony"), actionIntent(context, DayResultsReceiver.WORKOUT, date, 3))
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         if (alert) manager.cancel(date.toString(), ID)
@@ -158,8 +159,8 @@ object DayResults {
 
     private fun builder(context: Context, date: LocalDate): NotificationCompat.Builder {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Day results", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Your score every evening, and what you learned" },
+            NotificationChannel(CHANNEL, tr("Day results", "Wyniki dnia"), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = tr("Your score every evening, and what you learned", "Twój wynik co wieczór i to, co nowego wiesz") },
         )
         val open = PendingIntent.getActivity(
             context, requestCode(date, 0), MainActivity.intent(context, Dest.Results(date)),
@@ -172,7 +173,7 @@ object DayResults {
     }
 
     private fun replyAction(context: Context, date: LocalDate, label: String): NotificationCompat.Action {
-        val input = RemoteInput.Builder(DayResultsReceiver.TEXT).setLabel("What did you learn today?").build()
+        val input = RemoteInput.Builder(DayResultsReceiver.TEXT).setLabel(tr("What did you learn today?", "Co nowego dziś wiesz?")).build()
         // The system writes the typed text into this intent, so it has to be mutable.
         val intent = actionIntent(context, DayResultsReceiver.REPLY, date, 1, if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
         return NotificationCompat.Action.Builder(0, label, intent).addRemoteInput(input).setAllowGeneratedReplies(false).build()

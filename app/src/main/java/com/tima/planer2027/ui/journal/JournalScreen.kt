@@ -58,9 +58,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.JournalEntry
 import com.tima.planer2027.data.PLAN_YEAR
+import com.tima.planer2027.forms
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.dateText
@@ -96,25 +99,29 @@ fun JournalScreen(nav: Nav) {
     // Nothing before the first data: a shorter list would forget where the user had scrolled to.
     val entries = loaded ?: return
     val searching = query.isNotBlank()
-    val groups = remember(entries, query) { sections(search(entries, query)) }
+    val groups = remember(entries, query, Words.lang) { sections(search(entries, query)) }
     val memory = remember(entries, today) { memoryOf(entries, today) }
     val streak = remember(entries, today) { learningStreak(entries, today) }
 
     val list = rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(start = Side, end = Side, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item("title") { ScreenHeader("Journal", null) }
+        item("title") { ScreenHeader(tr("Journal", "Dziennik"), null) }
 
         if (!searching && (draft.isNotBlank() || entries.none { it.date == promptDay && it.learned.isNotBlank() })) item("prompt") {
             PixelPanel(Modifier.fillMaxWidth(), accent = Pixel.Primary) {
-                SectionHeader(if (promptDay == today) "What did you learn today?" else "What did you learn on ${dateText(promptDay)}?", icon = Sprite.QUILL)
+                SectionHeader(
+                    if (promptDay == today) tr("What did you learn today?", "Co nowego dziś wiesz?")
+                    else tr("What did you learn on ${dateText(promptDay)}?", "${dateText(promptDay)}: co nowego wiesz?"),
+                    icon = Sprite.QUILL,
+                )
                 Spacer(Modifier.height(12.dp))
                 PixelTextField(
-                    draft, { draft = it; draftDay = if (it.isBlank()) null else draftDay ?: today.toEpochDay() }, "One thing worth keeping",
+                    draft, { draft = it; draftDay = if (it.isBlank()) null else draftDay ?: today.toEpochDay() }, tr("One thing worth keeping", "Coś wartego zapamiętania"),
                     minLines = 3, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 Spacer(Modifier.height(12.dp))
                 PixelButton(
-                    "Write it down",
+                    tr("Write it down", "Zapisz"),
                     {
                         val text = draft
                         draft = ""; draftDay = null
@@ -128,7 +135,13 @@ fun JournalScreen(nav: Nav) {
 
         if (entries.isEmpty()) {
             item("empty") { 
-                Empty("Your journal is empty", "Keep one thing you learned each day. Written here or in the day results, it stays in your journal.") {
+                Empty(
+                    tr("Your journal is empty", "Twój dziennik jest pusty"),
+                    tr(
+                        "Keep one thing you learned each day. Written here or in the day results, it stays in your journal.",
+                        "Zapisuj codziennie jedną nową rzecz. Wpisana tutaj lub w wynikach dnia, zostanie w dzienniku.",
+                    ),
+                ) {
                     PixelScene(Scene.HORIZON, Modifier.fillMaxWidth().height(148.dp).clip(Round.Card))
                 }
              }
@@ -138,29 +151,36 @@ fun JournalScreen(nav: Nav) {
         item("counts") {
             val learned = entries.count { it.learned.isNotBlank() }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 8.dp)) {
-                Count("$learned", if (learned == 1) "day with a lesson" else "days with a lesson", Sprite.BOOK, Modifier.weight(1f))
+                Count("$learned", tr(if (learned == 1) "day with a lesson" else "days with a lesson", forms(learned, "dzień z nauką", "dni z nauką", "dni z nauką")), Sprite.BOOK, Modifier.weight(1f))
                 Box(Modifier.padding(horizontal = 16.dp).width(1.dp).fillMaxHeight().background(Pixel.Border))
-                Count("$streak", if (streak == 1) "day in a row" else "days in a row", Sprite.FLAME, Modifier.weight(1f))
+                Count("$streak", tr(if (streak == 1) "day in a row" else "days in a row", forms(streak, "dzień z rzędu", "dni z rzędu", "dni z rzędu")), Sprite.FLAME, Modifier.weight(1f))
             }
         }
         item("search") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelTextField(
-                    query, { query = it }, "Search your journal", Modifier.weight(1f),
+                    query, { query = it }, tr("Search your journal", "Szukaj w dzienniku"), Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 )
-                if (query.isNotEmpty()) PixelIconButton(Sprite.CROSS, "Clear search", { query = "" })
+                if (query.isNotEmpty()) PixelIconButton(Sprite.CROSS, tr("Clear search", "Wyczyść wyszukiwanie"), { query = "" })
             }
         }
         if (searching) {
             val n = groups.sumOf { it.entries.size }
-            if (n == 0) item("none") { Empty("No matches", "Nothing in your journal matches \"${query.trim()}\".") { PixelIcon(Sprite.BOOK, null, size = 48.dp) } }
-            else item("found") { Text(if (n == 1) "1 day found" else "$n days found", color = Pixel.TextSoft, style = MaterialTheme.typography.bodyMedium) }
+            if (n == 0) item("none") {
+                val q = query.trim()
+                Empty(tr("No matches", "Nic nie znaleziono"), tr("Nothing in your journal matches \"$q\".", "W dzienniku nie ma nic dla „$q”.")) {
+                    PixelIcon(Sprite.BOOK, null, size = 48.dp)
+                }
+            }
+            else item("found") { Text(tr(if (n == 1) "1 day found" else "$n days found", "Znaleziono $n ${forms(n, "dzień", "dni", "dni")}"), color = Pixel.TextSoft, style = MaterialTheme.typography.bodyMedium) }
         } else if (memory != null) item("memory") {
             val e = memory.entry
             PixelPanel(Modifier.fillMaxWidth(), onClick = { nav.open(destOf(e.date)) }) {
-                SectionHeader("A memory", icon = Sprite.HOURGLASS)
-                Text((if (memory.monthAgo) "About a month ago, " else "") + fullDate(e.date), color = Pixel.TextSoft, style = MaterialTheme.typography.bodySmall)
+                SectionHeader(tr("A memory", "Wspomnienie"), icon = Sprite.HOURGLASS)
+                val date = fullDate(e.date)
+                val age = if (memory.monthAgo) tr("About a month ago, $date", "Około miesiąca temu, ${date.replaceFirstChar { it.lowercase() }}") else date
+                Text(age, color = Pixel.TextSoft, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
                 Text(e.learned.trim(), style = reading(), maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
@@ -199,7 +219,7 @@ private fun MonthHeader(group: MonthSection, list: LazyListState) {
     ) {
         Text(group.title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.width(12.dp))
-        Text(if (group.entries.size == 1) "1 day" else "${group.entries.size} days", style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
+        Text(group.entries.size.let { n -> tr(if (n == 1) "1 day" else "$n days", "$n ${forms(n, "dzień", "dni", "dni")}") }, style = MaterialTheme.typography.labelMedium, color = Pixel.TextSoft)
     }
 }
 
@@ -227,13 +247,13 @@ private fun EntryCard(entry: JournalEntry, query: String, onOpen: () -> Unit) {
         }
         if (entry.note.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
-            Text("Note", style = MaterialTheme.typography.labelMedium, color = Lavender)
+            Text(tr("Note", "Notatka"), style = MaterialTheme.typography.labelMedium, color = Lavender)
             Spacer(Modifier.height(2.dp))
             Clipped(entry.note, query, if (full) Int.MAX_VALUE else 3, MaterialTheme.typography.bodyMedium, Pixel.TextSoft) { if (!full) noteCut = it }
         }
         if (query.isBlank() && (learnedCut || noteCut || open)) {
             Box(Modifier.heightIn(min = 48.dp).widthIn(min = 96.dp).clip(Round.Small).clickable(role = Role.Button) { open = !open }, Alignment.CenterStart) {
-                Text(if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = Lavender)
+                Text(if (open) tr("Show less", "Pokaż mniej") else tr("Show more", "Pokaż więcej"), style = MaterialTheme.typography.labelLarge, color = Lavender)
             }
         }
     }
@@ -255,7 +275,7 @@ private fun marked(text: String, query: String) = remember(text, query) {
 private fun ScoreBadge(score: Int?) {
     Box(
         Modifier.widthIn(min = 40.dp).background(Pixel.Elevated, Round.Small).padding(horizontal = 10.dp, vertical = 4.dp)
-            .clearAndSetSemantics { contentDescription = if (score == null) "No score" else "Score $score" },
+            .clearAndSetSemantics { contentDescription = if (score == null) tr("No score", "Brak wyniku") else tr("Score $score", "Wynik $score") },
         Alignment.Center,
     ) { Text(score?.toString() ?: "--", style = MaterialTheme.typography.titleSmall, color = Pixel.scoreText(score)) }
 }

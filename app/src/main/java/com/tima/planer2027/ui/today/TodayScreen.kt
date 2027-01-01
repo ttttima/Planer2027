@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.Nav
 import com.tima.planer2027.ui.dateText
@@ -57,7 +58,7 @@ fun TodayScreen(nav: Nav) {
                 key(today) {
                     DayPage(today, today, nav, taskDraft) {
                         UpdateBanner()
-                        if (today < YEAR_START) PixelButton("Plan the first day", { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+                        if (today < YEAR_START) PixelButton(tr("Plan the first day", "Zaplanuj pierwszy dzień"), { nav.open(Dest.Day(YEAR_START)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
                     }
                 }
             }

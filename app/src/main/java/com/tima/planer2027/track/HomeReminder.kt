@@ -20,6 +20,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.location.LocationManagerCompat
 import com.tima.planer2027.R
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.pixel.Pixel
 import kotlinx.coroutines.CancellationException
@@ -119,8 +120,8 @@ object HomeReminder {
     private fun ask(context: Context, w: Watching) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Home reminder", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "Asks whether you really want to keep watching"; setShowBadge(false) },
+            NotificationChannel(CHANNEL, tr("Home reminder", "Przypomnienie w domu"), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = tr("Asks whether you really want to keep watching", "Pyta, czy na pewno chcesz oglądać dalej"); setShowBadge(false) },
         )
         val name = Usage.label(context, w.app)
         val minutes = (w.watched / MINUTE_MS).toInt()
@@ -136,9 +137,10 @@ object HomeReminder {
             ID,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_tree).setColor(Pixel.Primary.toArgb())
-                .setContentTitle(if (first) "Do you really want $name now?" else "Still want to watch $name?")
-                .setContentText(if (first) "You are at home. I will ask again in 10 minutes." else "${minutesText(minutes)} so far. Is it still what you want?")
-                .addAction(0, "Close it", leave).addAction(0, "Keep watching", stay)
+                .setContentTitle(if (first) tr("Do you really want $name now?", "Na pewno chcesz teraz $name?") else tr("Still want to watch $name?", "Dalej chcesz oglądać $name?"))
+                .setContentText(if (first) tr("You are at home. I will ask again in 10 minutes.", "Jesteś w domu. Zapytam znowu za 10 minut.")
+                    else minutesText(minutes).let { tr("$it so far. Is it still what you want?", "Już $it. Nadal tego chcesz?") })
+                .addAction(0, tr("Close it", "Zamknij"), leave).addAction(0, tr("Keep watching", "Oglądaj dalej"), stay)
                 .setCategory(Notification.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setTimeoutAfter(ASK_EVERY_MS).build(),
         )

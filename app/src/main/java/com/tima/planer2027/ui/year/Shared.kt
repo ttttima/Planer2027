@@ -50,6 +50,7 @@ import com.tima.planer2027.PlanerApp
 import com.tima.planer2027.data.Goal
 import com.tima.planer2027.data.Repository
 import com.tima.planer2027.planer
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelBar
@@ -148,14 +149,17 @@ internal fun GoalsPanel(title: String, month: Int, goals: List<Goal>, emptyText:
     }
     PixelPanel(modifier.fillMaxWidth()) {
         SectionHeader(title, icon = Sprite.CROWN) {
-            if (goals.isNotEmpty()) Text("${goals.count { it.done }} of ${goals.size} done", style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft)
+            if (goals.isNotEmpty()) Text(
+                goals.count { it.done }.let { tr("$it of ${goals.size} done", "Zrobione: $it z ${goals.size}") },
+                style = MaterialTheme.typography.bodySmall, color = Pixel.TextSoft,
+            )
         }
         if (goals.isEmpty()) Text(emptyText, Modifier.padding(top = 4.dp, bottom = 8.dp), color = Pixel.TextSoft)
         goals.forEachIndexed { i, g ->
             if (i > 0) Spacer(Modifier.height(12.dp))
             PixelCheckRow(
                 g.title, g.done, { done -> app.changeGoal(g) { it.copy(progress = if (done) 100 else 90) } },
-                trailing = { PixelIconButton(Sprite.EDIT, "Edit goal ${g.title}", { editing = g.id }) },
+                trailing = { PixelIconButton(Sprite.EDIT, tr("Edit goal ${g.title}", "Edytuj cel ${g.title}"), { editing = g.id }) },
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PixelBar(g.progress / 100f, Modifier.weight(1f), if (g.done) Pixel.Light else Pixel.Primary)
@@ -164,18 +168,18 @@ internal fun GoalsPanel(title: String, month: Int, goals: List<Goal>, emptyText:
                     "${g.progress}%",
                     { app.changeGoal(g) { it.copy(progress = (it.progress - 10).coerceAtLeast(0)) } },
                     { app.changeGoal(g) { it.copy(progress = (it.progress + 10).coerceAtMost(100)) } },
-                    label = "progress on ${g.title}",
+                    label = tr("progress on ${g.title}", "postęp: ${g.title}"),
                 )
             }
         }
         Spacer(Modifier.height(if (goals.isEmpty()) 8.dp else 16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             PixelTextField(
-                draft, { draft = it }, "New goal", Modifier.weight(1f), singleLine = true,
+                draft, { draft = it }, tr("New goal", "Nowy cel"), Modifier.weight(1f), singleLine = true,
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { add() }),
             )
-            PixelIconButton(Sprite.PLUS, "Add goal", ::add, enabled = draft.isNotBlank())
+            PixelIconButton(Sprite.PLUS, tr("Add goal", "Dodaj cel"), ::add, enabled = draft.isNotBlank())
         }
     }
     goals.firstOrNull { it.id == editing }?.let { g ->
@@ -191,12 +195,12 @@ internal fun GoalsPanel(title: String, month: Int, goals: List<Goal>, emptyText:
 private fun EditGoalDialog(goal: Goal, onDismiss: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit) {
     var title by rememberSaveable(goal.id) { mutableStateOf(goal.title) }
     var sure by rememberSaveable(goal.id) { mutableStateOf(false) }
-    PixelDialog("Edit goal", onDismiss) {
+    PixelDialog(tr("Edit goal", "Edytuj cel"), onDismiss) {
         DialogBody {
-            PixelTextField(title, { title = it }, "Goal", singleLine = false, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
-            PixelButton("Save", { onSave(title.trim()) }, Modifier.fillMaxWidth(), enabled = title.isNotBlank())
-            PixelButton(if (sure) "Tap again to delete" else "Delete", { if (sure) onDelete() else sure = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER)
-            PixelButton("Cancel", onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+            PixelTextField(title, { title = it }, tr("Goal", "Cel"), singleLine = false, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
+            PixelButton(tr("Save", "Zapisz"), { onSave(title.trim()) }, Modifier.fillMaxWidth(), enabled = title.isNotBlank())
+            PixelButton(if (sure) tr("Tap again to delete", "Dotknij znowu, aby usunąć") else tr("Delete", "Usuń"), { if (sure) onDelete() else sure = true }, Modifier.fillMaxWidth(), ButtonKind.DANGER)
+            PixelButton(tr("Cancel", "Anuluj"), onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         }
     }
 }

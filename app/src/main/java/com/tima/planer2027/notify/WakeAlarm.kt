@@ -28,6 +28,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.edit
 import com.tima.planer2027.MainActivity
 import com.tima.planer2027.R
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import com.tima.planer2027.ui.minutesText
 import com.tima.planer2027.ui.pixel.Pixel
@@ -95,7 +96,7 @@ object WakeAlarm {
     )
 }
 
-internal fun alarmOver() = if (WakeAlarm.minutes > 0) "Your ${minutesText(WakeAlarm.minutes)} of sleep are over" else "Time to get up"
+internal fun alarmOver() = if (WakeAlarm.minutes > 0) minutesText(WakeAlarm.minutes).let { tr("Your $it of sleep are over", "Koniec snu: $it") } else tr("Time to get up", "Pora wstawać")
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -155,8 +156,8 @@ class AlarmService : Service() {
 
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "The ringing alarm"
+            NotificationChannel(CHANNEL, tr("Alarm", "Budzik"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("The ringing alarm", "Dzwoniący budzik")
                 // The service makes the sound.
                 setSound(null, null)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -167,9 +168,9 @@ class AlarmService : Service() {
         val stop = PendingIntent.getBroadcast(this, 83, Intent(this, AlarmReceiver::class.java).setAction(AlarmReceiver.STOP), flags)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tree).setColor(Pixel.Primary.toArgb())
-            .setContentTitle("Alarm").setContentText(alarmOver())
+            .setContentTitle(tr("Alarm", "Budzik")).setContentText(alarmOver())
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(true).setContentIntent(screen).setFullScreenIntent(screen, true).addAction(0, "Stop", stop)
+            .setOngoing(true).setContentIntent(screen).setFullScreenIntent(screen, true).addAction(0, tr("Stop", "Zatrzymaj"), stop)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

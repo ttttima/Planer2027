@@ -208,6 +208,9 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
         }
     }
 
+    /** In a tall picture, which lies behind the day score, a moon moves to the edge: the middle belongs to the text. */
+    private fun aside(x: Int) = if (h * 10 < w * 11) x else if (x < w / 2) w / 9 else w - w / 9
+
     /** A large soft moon. [shade] 0 is full; more moves the shadow in from the right. */
     private fun moon(mx: Int, my: Int, rad: Int, ramp: IntArray = dye.moon, shade: Float = 0f) {
         lightX = mx
@@ -346,7 +349,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     /** Quiet hills under deep snow. */
     private fun january() {
-        val mx = w * 3 / 10; val my = h - 42 - lift / 2
+        val mx = aside(w * 3 / 10); val my = h - 42 - lift / 2
         dusk(h - 24, 1f, 7.2f); glow(mx, my, 46, 3f); clouds(my + 8, 9, 0.52f, 1f)
         paintSky(); stars(70, h - 40); moon(mx, my, 9)
         land(hills(21, 26 + lift / 2, 34, 0.3f), 2f, 1.3f, 3.8f, 18, frost)
@@ -380,7 +383,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     /** The thaw: a stream between the last snow, and the first crocuses. */
     private fun march() {
-        val mx = w * 7 / 10; val my = h - 44 - lift / 2
+        val mx = aside(w * 7 / 10); val my = h - 44 - lift / 2
         dusk(h - 24, 1.2f, 8.6f); glow(mx, my, 40, 2.4f); clouds(my + 12, 8, 0.55f, 1.1f)
         paintSky(); stars(110, h - 42); moon(mx, my, 8, shade = 0.55f)
         val far = hills(21, 20 + lift / 2, 42, 0.25f); land(far, 3.6f, 1f, 5.4f, 16)
@@ -425,7 +428,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     /** A blossoming branch in front of the moon. */
     private fun may() {
-        val mx = w * 3 / 10; val my = h - 40 - lift / 2
+        val mx = aside(w * 3 / 10); val my = h - 40 - lift / 2
         dusk(h - 20, 1.4f, 8.8f); glow(mx, my, 50, 2.6f); clouds(my + 12, 9, 0.52f, 1f)
         paintSky(); stars(120, h - 44); moon(mx, my, 11, dye.roseMoon)
         land(hills(17, 14 + lift / 2, 50), 4f, 0.7f, 6f, 12); val mid = hills(12, 9, 46); grove(mid, 4, 2.6f); land(mid, 2.4f, 0.6f, 3.6f); land(hills(4, 8, 60), 1f, 0.8f, 0.3f)
@@ -445,7 +448,7 @@ private class Painter(private val scene: Scene, private val w: Int, private val 
 
     /** Fireflies over tall grass. */
     private fun june() {
-        val mx = w * 2 / 3; val my = h - 36 - lift / 2
+        val mx = aside(w * 2 / 3); val my = h - 36 - lift / 2
         dusk(h - 20, 0.8f, 7.4f); glow(mx, my, 52, 2.8f); clouds(my - 6, 9, 0.5f, 0.9f)
         paintSky(); stars(75, h - 38); moon(mx, my, 10)
         land(hills(20, 13 + lift / 2, 48), 4.2f, 0.5f, 5.6f, 12); val mid = hills(14, 8, 44); grove(mid, 9, 2.8f); land(mid, 3f, 0.6f, 4.4f, 10); for (x in 0 until w) for (y in h - 7 until h) mix(x, y, night[1], (y - h + 8) / 7f)

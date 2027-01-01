@@ -8,6 +8,8 @@ import com.tima.planer2027.data.Scoring
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.data.YEAR_END
 import com.tima.planer2027.data.YEAR_START
+import com.tima.planer2027.forms
+import com.tima.planer2027.tr
 import com.tima.planer2027.track.TrailStats
 import com.tima.planer2027.ui.kmText
 import com.tima.planer2027.ui.litresText
@@ -65,28 +67,28 @@ internal data class ResultsText(val title: String, val line: String, val full: S
 
 internal fun resultsText(day: DayData, score: DayScore, s: Settings, saved: Boolean = false, trail: TrailStats? = null): ResultsText {
     val total = score.total
-    val title = (if (saved) "Saved. " else "") + "Day ${day.date.dayOfYear}: " +
-        (if (total == null) "no score yet" else "$total - ${Scoring.rank(total).second}")
+    val title = (if (saved) tr("Saved. ", "Zapisano. ") else "") + tr("Day", "Dzień") + " ${day.date.dayOfYear}: " +
+        (if (total == null) tr("no score yet", "jeszcze bez wyniku") else "$total - ${Scoring.rank(total).second}")
     fun v(m: Metric, f: (Int) -> String) = day[m]?.let(f) ?: "--"
     val numbers = listOf(
-        "Screen ${v(Metric.SCREEN_MIN, ::minutesText)}  |  Outdoors ${v(Metric.OUTDOOR_MIN, ::minutesText)}",
-        "Water ${v(Metric.WATER_ML, ::litresText)}  |  Workout ${v(Metric.WORKOUT_MIN, ::minutesText)}",
-        "Steps ${v(Metric.STEPS, ::numberText)}  |  Sleep ${v(Metric.SLEEP_MIN, ::minutesText)}",
+        "${tr("Screen", "Ekran")} ${v(Metric.SCREEN_MIN, ::minutesText)}  |  ${tr("Outdoors", "Na dworze")} ${v(Metric.OUTDOOR_MIN, ::minutesText)}",
+        "${tr("Water", "Woda")} ${v(Metric.WATER_ML, ::litresText)}  |  ${tr("Workout", "Trening")} ${v(Metric.WORKOUT_MIN, ::minutesText)}",
+        "${tr("Steps", "Kroki")} ${v(Metric.STEPS, ::numberText)}  |  ${tr("Sleep", "Sen")} ${v(Metric.SLEEP_MIN, ::minutesText)}",
     )
     // A part with no weight is one the user does not care about.
     fun counts(p: ScorePart) = (s.weights[p] ?: p.defaultWeight) > 0
     val tasks = day.tasks.count { !it.done }
     val habits = day.habits.count { !it.done }
     val missing = listOfNotNull(
-        "${litresText(s.goals.waterMl - (day[Metric.WATER_ML] ?: 0))} of water".takeIf { counts(ScorePart.WATER) && waterMissing(day, s) },
-        "workout".takeIf { counts(ScorePart.WORKOUT) && workoutMissing(day, s) },
-        "$tasks ${if (tasks == 1) "task" else "tasks"}".takeIf { counts(ScorePart.TASKS) && tasks > 0 },
-        "$habits ${if (habits == 1) "habit" else "habits"}".takeIf { counts(ScorePart.HABITS) && habits > 0 },
+        (litresText(s.goals.waterMl - (day[Metric.WATER_ML] ?: 0)) + tr(" of water", " wody")).takeIf { counts(ScorePart.WATER) && waterMissing(day, s) },
+        tr("workout", "trening").takeIf { counts(ScorePart.WORKOUT) && workoutMissing(day, s) },
+        "$tasks ${tr(if (tasks == 1) "task" else "tasks", forms(tasks, "zadanie", "zadania", "zadań"))}".takeIf { counts(ScorePart.TASKS) && tasks > 0 },
+        "$habits ${tr(if (habits == 1) "habit" else "habits", forms(habits, "nawyk", "nawyki", "nawyków"))}".takeIf { counts(ScorePart.HABITS) && habits > 0 },
     )
     val learned = day.learned.trim()
-    val line = if (learned.isEmpty()) "What did you learn today?" else "Learned: " + learned.replace('\n', ' ')
-    val way = trail?.let { t -> listOfNotNull("Moved ${kmText(t.metres)}", t.homeMin?.let { "At home ${minutesText(it)}" }).joinToString("  |  ") }
-    val full = numbers + listOfNotNull(way, "Still missing: ${missing.joinToString()}".takeIf { missing.isNotEmpty() }) +
-        if (learned.isEmpty()) line else "Learned: $learned"
+    val line = if (learned.isEmpty()) tr("What did you learn today?", "Co nowego dziś wiesz?") else tr("Learned: ", "Nauka: ") + learned.replace('\n', ' ')
+    val way = trail?.let { t -> listOfNotNull(tr("Moved ", "Dystans ") + kmText(t.metres), t.homeMin?.let { tr("At home ", "W domu ") + minutesText(it) }).joinToString("  |  ") }
+    val full = numbers + listOfNotNull(way, (tr("Still missing: ", "Jeszcze zostało: ") + missing.joinToString()).takeIf { missing.isNotEmpty() }) +
+        if (learned.isEmpty()) line else tr("Learned: ", "Nauka: ") + learned
     return ResultsText(title, line, full.joinToString("\n"))
 }

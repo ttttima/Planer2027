@@ -4,6 +4,7 @@ import com.tima.planer2027.data.Goals
 import com.tima.planer2027.data.ScorePart
 import com.tima.planer2027.data.Settings
 import com.tima.planer2027.data.lookOf
+import com.tima.planer2027.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -78,41 +79,44 @@ object Backup {
     fun decode(text: String): BackupFile = try {
         // Some editors put a byte order mark in front.
         val root = JSONObject(text.removePrefix("\uFEFF"))
-        if (root.opt("app") != APP) fail("This is not a Planer 2027 backup.")
-        val format = (root.opt("format") as? Int) ?: fail("This backup does not say which format it has.")
-        if (format > FORMAT) fail("This backup comes from a newer version of the app. Update the app first.")
-        if (format < 1) fail("Unknown backup format $format.")
-        val tables = root.opt("tables") as? JSONObject ?: fail("The backup has no planner data in it.")
+        if (root.opt("app") != APP) fail(tr("This is not a Planer 2027 backup.", "To nie jest kopia zapasowa Planer 2027."))
+        val format = (root.opt("format") as? Int) ?: fail(tr("This backup does not say which format it has.", "Ta kopia zapasowa nie podaje swojego formatu."))
+        if (format > FORMAT) fail(tr(
+            "This backup comes from a newer version of the app. Update the app first.",
+            "Ta kopia zapasowa pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.",
+        ))
+        if (format < 1) fail(tr("Unknown backup format $format.", "Nieznany format kopii zapasowej: $format."))
+        val tables = root.opt("tables") as? JSONObject ?: fail(tr("The backup has no planner data in it.", "W kopii zapasowej nie ma danych planera."))
         BackupFile(
             tables = TABLES.associate { it.name to rows(it, tables) },
-            settings = settings(root.opt("settings") as? JSONObject ?: fail("The backup has no settings in it.")),
+            settings = settings(root.opt("settings") as? JSONObject ?: fail(tr("The backup has no settings in it.", "W kopii zapasowej nie ma ustawień."))),
             created = runCatching { Instant.parse(root.optString("created")) }.getOrNull(),
         )
     } catch (e: BackupException) {
         throw e
     } catch (_: Exception) {
-        fail("The file is damaged or is not a backup.")
+        fail(tr("The file is damaged or is not a backup.", "Plik jest uszkodzony albo nie jest kopią zapasową."))
     } catch (_: StackOverflowError) {
-        fail("The file is damaged or is not a backup.")
+        fail(tr("The file is damaged or is not a backup.", "Plik jest uszkodzony albo nie jest kopią zapasową."))
     }
 
     private fun rows(t: Table, tables: JSONObject): List<Map<String, Any?>> {
         // Importing replaces every table, so a missing one would silently erase it.
-        val array = tables.opt(t.name) as? JSONArray ?: fail("The backup is incomplete: \"${t.name}\" is missing.")
+        val array = tables.opt(t.name) as? JSONArray ?: fail(tr("The backup is incomplete: \"${t.name}\" is missing.", "Kopia zapasowa jest niepełna: brakuje „${t.name}”."))
         val seen = HashSet<List<Any?>>()
         return List(array.length()) { i ->
-            val where = "\"${t.name}\", entry ${i + 1}"
-            val o = array.opt(i) as? JSONObject ?: fail("The backup is damaged: $where.")
+            val where = tr("\"${t.name}\", entry ${i + 1}", "„${t.name}”, wpis ${i + 1}")
+            val o = array.opt(i) as? JSONObject ?: fail(tr("The backup is damaged: $where.", "Kopia zapasowa jest uszkodzona: $where."))
             val row = t.columns.associate { c ->
                 c.name to when (val v = o.opt(c.name)) {
-                    null, JSONObject.NULL -> if (c.nullable) null else fail("The backup is damaged: $where has no ${c.name}.")
+                    null, JSONObject.NULL -> if (c.nullable) null else fail(tr("The backup is damaged: $where has no ${c.name}.", "Kopia zapasowa jest uszkodzona: $where, brakuje ${c.name}."))
                     is Int, is Long -> (v as Number).toLong().takeIf { c.range != null && it in c.range }
                     is String -> v.takeIf { c.range == null }
                     else -> null
-                }.also { if (it == null && !(c.nullable && o.isNull(c.name))) fail("The backup is damaged: $where has a wrong ${c.name}.") }
+                }.also { if (it == null && !(c.nullable && o.isNull(c.name))) fail(tr("The backup is damaged: $where has a wrong ${c.name}.", "Kopia zapasowa jest uszkodzona: $where, błędne ${c.name}.")) }
             }
-            if (row.values.sumOf { (it as? String)?.length ?: 0 } > MAX_ROW_TEXT) fail("The backup has a text that is too long: $where.")
-            if (!seen.add(t.key.map(row::get))) fail("The backup is damaged: $where is there twice.")
+            if (row.values.sumOf { (it as? String)?.length ?: 0 } > MAX_ROW_TEXT) fail(tr("The backup has a text that is too long: $where.", "W kopii zapasowej jest za długi tekst: $where."))
+            if (!seen.add(t.key.map(row::get))) fail(tr("The backup is damaged: $where is there twice.", "Kopia zapasowa jest uszkodzona: $where występuje dwa razy."))
             row
         }
     }
@@ -120,11 +124,11 @@ object Backup {
     private fun settings(o: JSONObject): Settings {
         val d = Settings()
         fun int(from: JSONObject, key: String, default: Int, range: IntRange): Int =
-            if (!from.has(key)) default else (from.opt(key) as? Int)?.takeIf { it in range } ?: fail("The backup is damaged: wrong setting $key.")
+            if (!from.has(key)) default else (from.opt(key) as? Int)?.takeIf { it in range } ?: fail(tr("The backup is damaged: wrong setting $key.", "Kopia zapasowa jest uszkodzona: błędne ustawienie $key."))
         fun flag(key: String, default: Boolean): Boolean =
-            if (!o.has(key)) default else o.opt(key) as? Boolean ?: fail("The backup is damaged: wrong setting $key.")
+            if (!o.has(key)) default else o.opt(key) as? Boolean ?: fail(tr("The backup is damaged: wrong setting $key.", "Kopia zapasowa jest uszkodzona: błędne ustawienie $key."))
         val goal = 1..100_000
-        val weights = if (o.has("weights")) o.opt("weights") as? JSONObject ?: fail("The backup is damaged: wrong setting weights.") else JSONObject()
+        val weights = if (o.has("weights")) o.opt("weights") as? JSONObject ?: fail(tr("The backup is damaged: wrong setting weights.", "Kopia zapasowa jest uszkodzona: błędne ustawienie weights.")) else JSONObject()
         return Settings(
             onboarded = true,
             goals = Goals(

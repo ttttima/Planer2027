@@ -67,7 +67,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.window.Dialog
+import com.tima.planer2027.Words
 import com.tima.planer2027.data.Scoring
+import com.tima.planer2027.tr
 import com.tima.planer2027.ui.Dest
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -142,7 +144,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, icon: Sprite? = 
 @Composable
 fun ScreenHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) PixelIconButton(Sprite.LEFT, "Back", onBack)
+        if (onBack != null) PixelIconButton(Sprite.LEFT, tr("Back", "Wstecz"), onBack)
         Text(
             title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else 4.dp, end = 8.dp).semantics { heading() },
             style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium,
@@ -280,14 +282,14 @@ private val Track get() = lerp(Pixel.Elevated, Pixel.Border, 0.6f)
 
 /** minus, value, plus. The caller clamps. */
 @Composable
-fun PixelStepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, label: String = "value") {
+fun PixelStepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, label: String = tr("value", "wartość")) {
     Row(modifier.background(Pixel.Input, Round.Control).border(1.dp, Pixel.Border, Round.Control), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        PixelIconButton(Sprite.MINUS, "Less $label", onMinus)
+        PixelIconButton(Sprite.MINUS, tr("Less $label", "Mniej: $label"), onMinus)
         Text(
             value, Modifier.weight(1f, fill = false).widthIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 6.dp),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false,
         )
-        PixelIconButton(Sprite.PLUS, "More $label", onPlus)
+        PixelIconButton(Sprite.PLUS, tr("More $label", "Więcej: $label"), onPlus)
     }
 }
 
@@ -312,7 +314,7 @@ fun PixelTextField(
 @Composable
 fun ScoreEmblem(score: Int?, modifier: Modifier = Modifier) {
     val rank = score?.let { Scoring.rank(it) }
-    val said = if (score == null || rank == null) "No score yet" else "Score $score of 100, rank ${rank.first}, ${rank.second}"
+    val said = if (score == null || rank == null) tr("No score yet", "Nie ma jeszcze wyniku") else tr("Score $score of 100, rank ${rank.first}, ${rank.second}", "Wynik $score na 100, ranga ${rank.first}, ${rank.second}")
     BoxWithConstraints(modifier.size(128.dp).clearAndSetSemantics { contentDescription = said }, Alignment.Center) {
         val side = min(maxWidth, maxHeight)
         // Sized to the ring, not to the font scale, so 100 always fits.
@@ -340,7 +342,7 @@ fun ScoreEmblem(score: Int?, modifier: Modifier = Modifier) {
                 style = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = fit(0.3f), lineHeight = fit(0.33f), letterSpacing = (-0.04f).em),
             )
             if (rank != null) Text(
-                "Rank ${rank.first}", color = Pixel.TextSoft, maxLines = 1, softWrap = false,
+                tr("Rank ${rank.first}", "Ranga ${rank.first}"), color = Pixel.TextSoft, maxLines = 1, softWrap = false,
                 style = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = fit(0.095f), lineHeight = fit(0.125f)),
             )
         }
@@ -361,6 +363,15 @@ fun PixelDialog(title: String, onDismiss: () -> Unit, content: @Composable Colum
 
 private val TAB_ICONS = mapOf(Dest.Today to Sprite.CASTLE, Dest.Year to Sprite.CALENDAR, Dest.Journal to Sprite.BOOK, Dest.Stats to Sprite.CHART, Dest.Settings to Sprite.GEAR)
 
+private fun tabName(d: Dest): String = when (d) {
+    Dest.Today -> tr("Today", "Dziś")
+    Dest.Year -> tr("Year", "Rok")
+    Dest.Journal -> tr("Journal", "Dziennik")
+    Dest.Stats -> tr("Stats", "Statystyki")
+    Dest.Settings -> tr("Settings", "Ustawienia")
+    else -> error("Not a tab: $d")
+}
+
 /** The five tabs. [current] is a tab. Handles the navigation bar inset. */
 @Composable
 fun PixelNavBar(current: Dest, onSelect: (Dest) -> Unit, modifier: Modifier = Modifier) {
@@ -374,7 +385,7 @@ fun PixelNavBar(current: Dest, onSelect: (Dest) -> Unit, modifier: Modifier = Mo
                 val touch = remember { MutableInteractionSource() }
                 val label = MaterialTheme.typography.labelSmall
                 // Five tabs on a 360dp phone: labels stop growing where they would no longer fit.
-                val size = with(LocalDensity.current) { min(label.fontSize.toDp(), 15.dp).toSp() }
+                val size = with(LocalDensity.current) { min(label.fontSize.toDp(), if (Words.polish) 12.5.dp else 15.dp).toSp() }
                 val mark = calm(if (on) Pixel.Accent else Pixel.Accent.copy(alpha = 0f))
                 Column(
                     Modifier.weight(1f).heightIn(min = 64.dp).selectable(on, touch, null, role = Role.Tab) { onSelect(d) }
@@ -389,7 +400,7 @@ fun PixelNavBar(current: Dest, onSelect: (Dest) -> Unit, modifier: Modifier = Mo
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        d.encode().replaceFirstChar(Char::uppercase), style = label.copy(fontSize = size, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                        tabName(d), style = label.copy(fontSize = size, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
                         maxLines = 1, softWrap = false, color = calm(if (on) Pixel.Text else Pixel.TextSoft),
                     )
                 }
