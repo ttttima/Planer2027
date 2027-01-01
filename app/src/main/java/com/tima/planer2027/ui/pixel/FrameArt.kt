@@ -1,7 +1,5 @@
 package com.tima.planer2027.ui.pixel
 
-import kotlin.math.PI
-import kotlin.math.atan2
 import kotlin.math.sqrt
 
 /** How many of [count] segments are lit: none only at 0, all only at 1, so a bar never lies at its ends. */
@@ -11,90 +9,74 @@ internal fun litSegments(count: Int, fraction: Float?): Int = when {
     else -> (fraction * count).toInt().coerceIn(1, (count - 1).coerceAtLeast(1))
 }
 
-/** The stepped, bevelled frame behind every component, as plain rectangles. Free of Android classes. */
-internal object FrameArt {
-    /** [u] is an art pixel. [cut] 1 or 2 steps off each corner. [light] is the top left bevel, [shade] the bottom right one. */
-    fun draw(w: Int, h: Int, u: Int, cut: Int, fill: Int, edge: Int, light: Int, shade: Int, rect: (x: Int, y: Int, w: Int, h: Int, color: Int) -> Unit) {
-        fun r(x: Int, y: Int, rw: Int, rh: Int, c: Int) { if (rw > 0 && rh > 0) rect(x, y, rw, rh, c) }
-        for (i in 0..cut) r(i * u, (cut - i) * u, w - 2 * i * u, h - 2 * (cut - i) * u, edge)
-        for (i in 1..cut) r(i * u, (cut + 1 - i) * u, w - 2 * i * u, h - 2 * (cut + 1 - i) * u, fill)
-        r(cut * u, h - 2 * u, w - 2 * cut * u, u, shade)
-        r(w - 2 * u, cut * u, u, h - 2 * cut * u, shade)
-        r(cut * u, u, w - 2 * cut * u, u, light)
-        r(u, cut * u, u, h - 2 * cut * u, light)
+/** The dissolving end of a progress bar, which is [ROWS] art pixels high. */
+internal object BarArt {
+    const val ROWS = 4
+    /** The last lit columns, outermost first, one bit per row. */
+    private val END = intArrayOf(0b0010, 0b1000, 0b0101, 0b1010, 0b1101, 0b0111)
+    private const val FULL = 0b1111
+
+    /** Columns from the left that are solid. The rest up to [lit] comes from [column]. */
+    fun solid(lit: Int, count: Int): Int = if (lit >= count) lit else (lit - END.size).coerceAtLeast(minOf(lit, 2))
+    /** The rows drawn in column [i] of a bar with [lit] of [count] columns. */
+    fun column(i: Int, lit: Int, count: Int): Int = if (i >= lit) 0 else if (i < solid(lit, count)) FULL else END[lit - 1 - i]
+}
+
+/** The score gauge: a ring of small squares, one column for each point. */
+internal object EmblemArt {
+    const val COLUMNS = 100
+    const val ROWS = 3
+    /** The last lit columns, outermost first, one bit per row. */
+    private val END = intArrayOf(0b010, 0b101, 0b011)
+
+    /** The lit rows of column [i], clockwise from the top; 0 is bare track. [score] null: no data. */
+    fun column(i: Int, score: Int?): Int {
+        val lit = (score ?: 0).coerceIn(0, COLUMNS)
+        val left = lit - 1 - i
+        return if (left < 0) 0 else if (lit < COLUMNS && lit > END.size && left < END.size) END[left] else 0b111
     }
 }
 
-/** The score emblem: a shield in a ring of runes with a plate for the rank, [SIZE] x [SIZE] art pixels. */
-internal object EmblemArt {
-    const val SIZE = 64
-    private const val SEGMENTS = 20
-    /** The ring is open at the bottom, where the rank plate sits. */
-    private const val SWEEP = 284f
+/** The backdrop of the app, one value per art pixel. Free of Android classes. */
+internal object BackdropArt {
+    private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+    /** Steps of the glow. So few that the dither shows from close up, so dark that it does not from afar. */
+    private const val STEPS = 5
 
-    /** [score] null: no data, the ring stays dark and the plate is missing. [color] lights the ring and the plate. */
-    fun render(score: Int?, color: Int): IntArray {
-        val out = IntArray(SIZE * SIZE)
-        fun set(x: Int, y: Int, c: Int) { if (x in 0 until SIZE && y in 0 until SIZE) out[y * SIZE + x] = c }
-        val lit = litSegments(SEGMENTS, score?.div(100f))
-        val bright = mix(color, WHITE, 0.45f); val dark = mix(color, DUSK, 0.5f)
-        for (y in 0 until SIZE) for (x in 0 until SIZE) {
-            val dx = x - 31.5f; val dy = y - 31.5f; val d = sqrt(dx * dx + dy * dy)
-            if (d > 31.6f) continue
-            if (d > 30.6f || d in 24.4f..25.4f) { set(x, y, if (d > 30.6f) INK else EDGE); continue }
-            if (d <= 24.4f) { set(x, y, if ((x + y) % 2 == 0 && d > 21) NIGHT_LIT else NIGHT); continue }
-            // Clockwise from the lower left end of the opening.
-            val deg = ((atan2(dx, -dy) * 180f / PI.toFloat()) + SWEEP / 2 + 360f) % 360f
-            if (deg > SWEEP) { set(x, y, INK); continue }
-            val pos = deg / SWEEP * SEGMENTS
-            val inSeg = (pos - pos.toInt()) * SWEEP / SEGMENTS * PI.toFloat() / 180f * d
-            set(x, y, when {
-                inSeg < 1.1f -> INK
-                pos.toInt() < lit -> if (d > 29.2f) bright else if (d < 26.9f) dark else color
-                else -> if (d > 29.2f) SLOT_LIT else SLOT
-            })
-        }
-        // The shield, as half widths from its top row.
-        for ((i, half) in SHIELD.withIndex()) for (x in 32 - half until 32 + half) {
-            val y = 13 + i
-            val rim = i == 0 || x == 32 - half || x == 31 + half || half - 1 >= (SHIELD.getOrElse(i + 1) { 0 }) && (x < 32 - SHIELD.getOrElse(i + 1) { 0 } || x >= 32 + SHIELD.getOrElse(i + 1) { 0 })
-            val inner = !rim && (i == 1 || x == 33 - half || x == 30 + half)
-            set(x, y, if (rim) (if (score == null) EDGE else if (x < 32) color else dark) else if (inner) (if (x < 32) STEEL else INK) else if (x < 32) PLATE_LIT else PLATE)
-        }
-        if (score == null) return out
-        // Crown points above the shield and the rank plate with ribbon tails below.
-        for ((x, y) in listOf(31 to 9, 32 to 9, 30 to 10, 31 to 10, 32 to 10, 33 to 10, 31 to 11, 32 to 11)) set(x, y, if (x < 32) bright else color)
-        for (y in 46..58) for (x in 15..48) {
-            val body = x in 21..42 && y in 46..57; val tail = (x < 21 || x > 42) && y in 50..58 && !(y == 54 && (x == 15 || x == 48))
-            if (!body && !tail) continue
-            val corner = (x == 21 || x == 42) && (y == 46 || y == 57)
-            if (corner) continue
-            set(x, y, when {
-                tail -> if (y == 50 || y == 58 || x == 15 || x == 48 || x == 20 || x == 43) INK else dark
-                x == 21 || x == 42 || y == 46 || y == 57 -> INK
-                y == 47 || x == 22 -> bright
-                y == 56 || x == 41 -> dark
-                else -> color
-            })
+    /** Opaque ARGB, row by row. [glow] is the brightest violet at the top, [whisper] the magenta of the lower corner. */
+    fun render(w: Int, h: Int, base: Int, glow: Int, whisper: Int, star: Int): IntArray {
+        val violet = IntArray(STEPS + 1) { mix(base, glow, it / STEPS.toFloat()) }
+        val magenta = IntArray(STEPS + 1) { mix(base, whisper, it / STEPS.toFloat()) }
+        val dust = mix(base, star, 0.05f)
+        // Wide windows get a wide glow, not a bigger one.
+        val reach = minOf(h * 0.55f, 240f); val corner = minOf(h * 0.32f, 150f)
+        val out = IntArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            // Clusters of two by two inside a finer pattern keep it from looking like a printed screen.
+            val t = (BAYER[(y / 2 and 3) * 4 + (x / 2 and 3)] * 3 + BAYER[(y and 3) * 4 + (x and 3)] + 0.5f) / 64f
+            val top = falloff((x - w * 0.62f) / (w * 0.75f), (y + reach * 0.15f) / reach)
+            val low = falloff((x - w * 0.02f) / minOf(w * 0.7f, 190f), (h - y) / corner)
+            val a = (top * STEPS + t).toInt().coerceAtMost(STEPS); val b = (low * STEPS + t).toInt().coerceAtMost(STEPS)
+            val n = noise(x, y)
+            out[y * w + x] = when {
+                a > 0 -> violet[a]
+                b > 0 -> magenta[b]
+                n % 97 == 0 -> dust
+                else -> base
+            }
+            // A few stars, fewer further down.
+            if (n % 2600 == 7 && y < h * 0.6f) out[y * w + x] = mix(out[y * w + x], star, if (n % 3 == 0) 0.42f else 0.24f)
         }
         return out
     }
 
+    private fun falloff(dx: Float, dy: Float): Float { val d = (1 - sqrt(dx * dx + dy * dy)).coerceAtLeast(0f); return d * d * (3 - 2 * d) }
+
+    /** The same for the same pixel, always. */
+    private fun noise(x: Int, y: Int): Int { var n = x * 374761393 + y * 668265263; n = (n xor (n ushr 13)) * 1274126177; return (n xor (n ushr 16)) and 0x7FFFFFFF }
+
     fun mix(a: Int, b: Int, t: Float): Int {
-        fun f(s: Int): Int = ((a shr s and 255) * (1 - t) + (b shr s and 255) * t).toInt() shl s
+        fun f(s: Int): Int = ((a shr s and 255) * (1 - t) + (b shr s and 255) * t + 0.5f).toInt() shl s
         return (0xFF shl 24) or f(16) or f(8) or f(0)
     }
-
-    private val SHIELD = intArrayOf(19, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 19, 19, 19, 18, 18, 17, 17, 16, 15, 14, 13, 12, 11, 9, 7, 5, 3, 1)
-    private const val INK = SpriteArt.INK
-    private val DUSK = rgb(0x2E0F3C)
-    private val WHITE = rgb(0xFFFFFF)
-    private val EDGE = rgb(0x4B3285)
-    private val NIGHT = rgb(0x120A26)
-    private val NIGHT_LIT = rgb(0x1F1340)
-    private val SLOT = rgb(0x2A1B4D)
-    private val SLOT_LIT = rgb(0x3A2768)
-    private val STEEL = rgb(0x4B3285)
-    private val PLATE = rgb(0x1A1033)
-    private val PLATE_LIT = rgb(0x21153F)
 }

@@ -1,14 +1,15 @@
 package com.tima.planer2027.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,14 +17,16 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tima.planer2027.planer
 import com.tima.planer2027.ui.journal.JournalScreen
-import com.tima.planer2027.ui.pixel.Pixel
+import com.tima.planer2027.ui.pixel.MaxContentWidth
 import com.tima.planer2027.ui.pixel.PixelNavBar
 import com.tima.planer2027.ui.pixel.PixelTheme
+import com.tima.planer2027.ui.pixel.atmosphere
 import com.tima.planer2027.ui.settings.OnboardingScreen
 import com.tima.planer2027.ui.settings.SettingsScreen
 import com.tima.planer2027.ui.stats.StatsScreen
@@ -46,15 +49,15 @@ fun AppRoot(requested: MutableStateFlow<Dest?>) = PixelTheme {
     val nav = rememberSaveable(saver = NavSaver) { Nav() }
     val wanted by requested.collectAsStateWithLifecycle()
     LaunchedEffect(wanted) { wanted?.let { nav.open(it); requested.value = null } }
-    Box(Modifier.fillMaxSize().background(Pixel.Background)) {
+    Box(Modifier.fillMaxSize().atmosphere()) {
         if (!settings.onboarded) {
-            OnboardingScreen()
+            Centred(Modifier.fillMaxSize()) { OnboardingScreen() }
             return@Box
         }
         BackHandler(nav.canGoBack) { nav.back() }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val screens = rememberSaveableStateHolder()
-            Box(Modifier.weight(1f).imePadding()) {
+            Centred(Modifier.weight(1f).imePadding()) {
                 val dest = nav.current
                 key(dest) {
                     screens.SaveableStateProvider(dest.encode()) {
@@ -75,3 +78,8 @@ fun AppRoot(requested: MutableStateFlow<Dest?>) = PixelTheme {
         }
     }
 }
+
+/** Lines and tiles that run across a whole tablet are hard to read. */
+@Composable
+private fun Centred(modifier: Modifier, content: @Composable () -> Unit) =
+    Box(modifier.fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.widthIn(max = MaxContentWidth).fillMaxSize()) { content() } }
