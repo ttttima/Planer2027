@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Today\'s score, numbers and next quest, with buttons for water and workout</string>
+    <string name="widget_loading">Opening the day brief</string>
+</resources>
