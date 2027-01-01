@@ -48,7 +48,7 @@ object Pixel {
     val Accent = Color(0xFFC23891)
     /** [Accent] where it is text or a small icon. */
     val Pink = Color(0xFFD66AAE)
-    val Danger = Color(0xFFE34458)
+    val Danger = Color(0xFFE64C5F)
     val Warm = Color(0xFFFF7838)
 
     /** One art pixel of scenes, icons and dithered details. */

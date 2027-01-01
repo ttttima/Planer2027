@@ -2,6 +2,7 @@ package com.tima.planer2027.ui.pixel
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,15 +41,41 @@ class PixelArtTest {
         assertEquals(19, litSegments(20, 0.999f)); assertEquals(20, litSegments(20, 7f)); assertEquals(1, litSegments(1, 0.5f))
     }
 
-    @Test fun `the emblem is drawn for every score`() {
-        for (s in listOf(null) + (0..100)) assertEquals(64 * 64, EmblemArt.render(s, 0xFFF5C451.toInt()).size)
+    @Test fun `a bar dissolves only at its end`() {
+        for (count in listOf(1, 3, 10, 120)) for (lit in 0..count) {
+            val rows = (0 until count).map { BarArt.column(it, lit, count) }
+            assertTrue("$lit of $count", rows.take(lit).all { it != 0 } && rows.drop(lit).all { it == 0 })
+            if (lit == count) assertTrue(rows.all { it == 15 })
+            if (lit > 0) assertEquals(15, rows[0])
+        }
+    }
+
+    @Test fun `the emblem lights one column for each point`() {
+        for (s in listOf(null) + (0..100)) assertEquals("$s", s ?: 0, (0 until EmblemArt.COLUMNS).count { EmblemArt.column(it, s) != 0 })
+        assertTrue((0 until EmblemArt.COLUMNS).all { EmblemArt.column(it, 100) == 7 })
+    }
+
+    private fun contrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
+
+    @Test fun `the backdrop never gets in the way of text`() {
+        // Phone, tablet, next to nothing.
+        for ((w, h) in listOf(216 to 480, 640 to 400, 1 to 1)) {
+            val px = BackdropArt.render(w, h, Pixel.Background.toArgb(), BackdropGlow.toArgb(), BackdropWhisper.toArgb(), Pixel.Light.toArgb())
+            assertTrue("$w x $h", px.size == w * h && px.all { it ushr 24 == 255 })
+            val rare = px.groupBy { it }.filterValues { it.size > w * h / 1000 }.keys
+            for (c in rare) assertTrue(contrast(Pixel.TextSoft, Color(c)) >= 7f && contrast(Color(c), Pixel.Background) < 1.3f)
+        }
     }
 
     @Test fun `text is readable`() {
-        fun contrast(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
-        val pairs = listOf(Pixel.Background, Pixel.Card, Pixel.Elevated).flatMap { bg -> listOf(Pixel.Text to bg, Pixel.TextSoft to bg, Pixel.Accent to bg) } +
-            listOf(Pixel.Ink to Pixel.Primary, Pixel.Ink to Pixel.Danger, Pixel.Primary to Pixel.Card, Pixel.Danger to Pixel.Card) +
-            listOf(10, 40, 55, 70, 90).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Card) }
+        val surfaces = listOf(Pixel.Background, Pixel.Card, Pixel.Elevated, Pixel.Input, Pixel.Ink, BackdropGlow)
+        val pairs = surfaces.flatMap { bg -> listOf(Pixel.Text to bg, Pixel.TextSoft to bg, Pixel.Pink to bg, Lavender to bg) } +
+            listOf(Pixel.Danger to Pixel.Card, Pixel.Danger to Pixel.Background, Pixel.Text to Pixel.Deep) +
+            ButtonKind.entries.flatMap { k -> listOf(0f, 0.5f, 1f).map { w -> buttonColors(k, true, w).let { it.ink to it.fill } } } +
+            listOf(null, 10, 40, 55, 70, 90).flatMap { listOf(Pixel.onScore(it) to Pixel.score(it), Pixel.scoreText(it) to Pixel.Card) }
         for ((text, bg) in pairs) assertTrue("$text on $bg: ${contrast(text, bg)}", contrast(text, bg) >= 4.5f)
+        // Large text, icons and the outlines of controls.
+        val marks = surfaces.map { Pixel.Light to it } + listOf(Pixel.Accent to Pixel.Ink, ControlEdge to Pixel.Card, ControlEdge to Pixel.Input)
+        for ((mark, bg) in marks) assertTrue("$mark on $bg: ${contrast(mark, bg)}", contrast(mark, bg) >= 3f)
     }
 }
