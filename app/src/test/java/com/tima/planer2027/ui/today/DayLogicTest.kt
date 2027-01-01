@@ -24,7 +24,7 @@ class DayLogicTest {
         assertEquals(d("2027-12-31"), clampToYear(d("2031-05-05")))
     }
 
-    @Test fun questsNeverMoveToADayWithoutAPage() {
+    @Test fun tasksNeverMoveToADayWithoutAPage() {
         assertNull(nextPlanDay(d("2027-12-31"), today = d("2027-06-01")))
         // On New Year's Eve tomorrow's Today tab will show it.
         assertEquals(d("2028-01-01"), nextPlanDay(d("2027-12-31"), today = d("2027-12-31")))

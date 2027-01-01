@@ -135,7 +135,7 @@ fun partText(part: ScorePart, day: DayData, g: Goals): String {
         ScorePart.WORKOUT -> of(Metric.WORKOUT_MIN, g.workoutMin, "Nothing entered")
         ScorePart.STEPS -> of(Metric.STEPS, g.steps)
         ScorePart.SLEEP -> of(Metric.SLEEP_MIN, g.sleepMin)
-        ScorePart.TASKS -> if (day.tasks.isEmpty()) "No quests" else "${day.tasks.count { it.done }} / ${day.tasks.size} done"
+        ScorePart.TASKS -> if (day.tasks.isEmpty()) "No tasks" else "${day.tasks.count { it.done }} / ${day.tasks.size} done"
         ScorePart.HABITS -> if (day.habits.isEmpty()) "None due" else "${day.habits.count { it.done }} / ${day.habits.size} done"
         ScorePart.LEARNED -> if (day.learned.isBlank()) "Nothing written" else "Written down"
     }
@@ -161,12 +161,12 @@ fun differenceText(score: Int?, other: Int?): String? {
 }
 
 private val LINES = mapOf(
-    "S" to listOf("The bards will sing of this day.", "Even the moon bowed to you tonight."),
-    "A" to listOf("The realm sleeps safe because of you.", "A hero's day. Your torch burns bright."),
-    "B" to listOf("Strong steps on the castle road.", "The shadows gave ground today."),
-    "C" to listOf("You held the gate. Tomorrow, push on.", "Half the battle, and you still stand."),
-    "D" to listOf("A heavy march. Rest, then rise.", "The fog was thick. Dawn will thin it."),
-    "F" to listOf("You fell today. Every hero respawns.", "The night won this round. Rest well."),
+    "S" to listOf("One of your best days. Enjoy it.", "Almost everything went right today."),
+    "A" to listOf("A great day, and you earned it.", "You took good care of today."),
+    "B" to listOf("A good, steady day.", "More went right than wrong today."),
+    "C" to listOf("A fair day. A little more tomorrow.", "Halfway there, and that counts."),
+    "D" to listOf("A slow day. Rest, then try again.", "Not every day is easy. Tomorrow is new."),
+    "F" to listOf("A rough day. Be kind to yourself.", "Let this one go and rest well."),
 )
 
 /** A short line for the day. The same day always gets the same one. */

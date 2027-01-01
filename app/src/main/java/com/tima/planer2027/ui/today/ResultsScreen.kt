@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +42,6 @@ import com.tima.planer2027.ui.pixel.ButtonKind
 import com.tima.planer2027.ui.pixel.Pixel
 import com.tima.planer2027.ui.pixel.PixelButton
 import com.tima.planer2027.ui.pixel.PixelPanel
-import com.tima.planer2027.ui.pixel.PixelScene
 import com.tima.planer2027.ui.pixel.Scene
 import com.tima.planer2027.ui.pixel.ScoreEmblem
 import com.tima.planer2027.ui.pixel.ScreenHeader
@@ -49,7 +50,7 @@ import com.tima.planer2027.ui.pixel.Sprite
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** The 23:00 ritual. It stays on [date] after midnight, and is not limited to the planner's year. */
+/** The 23:00 look back at the day. It stays on [date] after midnight, and is not limited to the planner's year. */
 @Composable
 fun ResultsScreen(date: LocalDate, nav: Nav) {
     val app = LocalContext.current.planer
@@ -58,14 +59,14 @@ fun ResultsScreen(date: LocalDate, nav: Nav) {
     val day by remember(date) { app.repo.day(date) }.collectAsStateWithLifecycle(null)
     val scores by remember(date) { app.repo.scores(date.minusDays(7), date.minusDays(1)) }.collectAsStateWithLifecycle(null)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Day results", nav::back)
+        ScreenHeader("Day results", nav::back, Modifier.padding(horizontal = 4.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            PixelScene(Scene.MIDNIGHT, Modifier.fillMaxWidth().height(160.dp))
-            Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
-                Text(dateText(date), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+                Cover(Scene.MIDNIGHT, 176.dp)
+                Text(dateText(date), Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, color = Pixel.TextSoft, textAlign = TextAlign.Center)
                 val d = day
                 if (date > today) {
-                    Text("This day has not come yet. Its results wait in the dark.", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    Text("This day has not come yet. Its results will be here when it is over.", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     PixelButton("Go back", nav::back, Modifier.fillMaxWidth())
                 } else if (d != null) Results(d, today, settings, scores, nav)
             }
@@ -79,7 +80,8 @@ private fun Results(day: DayData, today: LocalDate, settings: Settings, scores: 
     Verdict(score.total, day.date)
     Comparison(score.total, day.date, scores)
     PixelPanel(Modifier.fillMaxWidth()) {
-        SectionHeader("Loot of the day", icon = Sprite.GEM)
+        SectionHeader("What made your score", icon = Sprite.GEM)
+        Spacer(Modifier.height(8.dp))
         PartRows(day, score, settings.goals)
     }
 
@@ -88,47 +90,56 @@ private fun Results(day: DayData, today: LocalDate, settings: Settings, scores: 
     val workoutMissing = rememberSaveable { day[Metric.WORKOUT_MIN] == null }
     var editing by rememberSaveable { mutableStateOf<Metric?>(null) }
     if (waterMissing || workoutMissing) {
-        SectionHeader("Before you rest", icon = Sprite.CANDLE)
-        if (waterMissing) WaterTile(day, settings) { editing = it }
-        if (workoutMissing) WorkoutTile(day, settings) { editing = it }
+        SectionHeader("Before you rest", Modifier.padding(top = 12.dp), icon = Sprite.CANDLE)
+        QuickActions(day, settings, waterMissing, workoutMissing) { editing = it }
     }
     MoodBlock(day)
     LearnedBlock(day, day.date == today, minLines = 6)
     editing?.let { MetricDialog(it, day) { editing = null } }
 
-    // Only tomorrow, or today when the ritual runs past midnight, and only if it has a page.
+    Spacer(Modifier.height(4.dp))
+    // Only tomorrow, or today when it is opened past midnight, and only if it has a page.
     val next = day.date.plusDays(1)
     if (next >= today && next == clampToYear(next)) {
-        PixelButton(if (next == today) "Plan today's quests" else "Plan tomorrow's quests", { nav.open(Dest.Day(next)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, Sprite.SCROLL)
+        PixelButton(if (next == today) "Plan today's tasks" else "Plan tomorrow's tasks", { nav.open(Dest.Day(next)) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY, Sprite.SCROLL)
     }
-    PixelButton("Seal the day", nav::back, Modifier.fillMaxWidth(), icon = Sprite.LOCK)
+    PixelButton("Done", nav::back, Modifier.fillMaxWidth(), icon = Sprite.CHECK)
 }
 
 @Composable
-private fun Verdict(total: Int?, date: LocalDate) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+private fun Verdict(total: Int?, date: LocalDate) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
     // Compose ends animations at once when the system has them switched off.
     val shown = remember { Animatable(0f) }
     LaunchedEffect(total) { if (total != null) shown.animateTo(total.toFloat(), tween(900, easing = LinearEasing)) }
-    ScoreEmblem(if (total == null) null else shown.value.roundToInt())
+    ScoreEmblem(if (total == null) null else shown.value.roundToInt(), Modifier.size(184.dp))
+    Spacer(Modifier.height(8.dp))
     if (total == null) {
-        Text("No deeds recorded", style = MaterialTheme.typography.headlineSmall)
+        Text("Nothing recorded yet", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text("Add what you did below and the score appears.", color = Pixel.TextSoft, textAlign = TextAlign.Center)
     } else {
         val (rank, name) = Scoring.rank(total)
-        Text("Rank $rank: $name", style = MaterialTheme.typography.headlineMedium, color = Pixel.Accent, textAlign = TextAlign.Center)
-        Text(rankLine(rank, date), color = Pixel.Light, textAlign = TextAlign.Center)
+        // The ring already shows the letter.
+        Text("$name day", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        Text(rankLine(rank, date), style = MaterialTheme.typography.bodyLarge, color = Pixel.TextSoft, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun Comparison(total: Int?, date: LocalDate, scores: Map<LocalDate, Int>?) = PixelPanel(Modifier.fillMaxWidth()) {
     val known = scores.orEmpty()
-    listOf("The day before" to known[date.minusDays(1)], "7 day average" to averageBefore(date, known)).forEach { (label, other) ->
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f))
-            differenceText(total, other)?.let { Text(it, color = if (it.startsWith("-")) Pixel.Danger else Pixel.Pink) }
-            Text(other?.toString() ?: "--", style = MaterialTheme.typography.titleMedium, color = if (other == null) Pixel.TextSoft else Pixel.Text)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
+        listOf("The day before" to known[date.minusDays(1)], "7 day average" to averageBefore(date, known)).forEach { (label, other) ->
+            // Read out as one: label, value, difference.
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(4.dp)) {
+                Hint(label)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(other?.toString() ?: "--", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium, color = if (other == null) Pixel.TextSoft else Pixel.Text)
+                    differenceText(total, other)?.let {
+                        Text(it, Modifier.alignByBaseline(), style = MaterialTheme.typography.labelLarge, color = if (it.startsWith("-")) Pixel.Danger else Pixel.Pink)
+                    }
+                }
+            }
         }
     }
-    if (known.isEmpty() && scores != null) { Spacer(Modifier.height(4.dp)); Hint("No earlier days to compare with yet.") }
+    if (known.isEmpty() && scores != null) { Spacer(Modifier.height(8.dp)); Hint("No earlier days to compare with yet.") }
 }
